@@ -4,7 +4,7 @@
 - **Mahasiswa:** Muhammad Farrel Haidar (NIM: 54240178) — S1 Teknik Informatika  
 - **Institusi:** Institut Bisnis dan Informatika Kwik Kian Gie (IBIKKG)  
 - **Dosen Pengampu:** Ir. Muhammad Ihsan Fawzi, S.Kom., M.Kom.  
-- **Pengguna Nyata:** Pak Bram Bravo (CEO PT Teknotama Prakarsa Mulia)
+- **Pengguna Nyata:** Pak Bram Bravo — CEO / CTO PT Teknotama Prakarsa Mulia (fokus layanan infrastruktur jaringan internet, instalasi hotspot/Wi-Fi, dan CCTV)
 
 ## Ringkasan Proyek
 Aplikasi desktop lintas platform (Windows & macOS) berbasis **Java 17+ Swing** dan **SQLite** lokal (`data/teknotama_crm.db`) untuk menggantikan pencatatan manual prospek klien B2B yang sebelumnya dilakukan di Notes HP.

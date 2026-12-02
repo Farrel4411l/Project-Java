@@ -3,12 +3,16 @@
 **Mahasiswa:** Muhammad Farrel Haidar (NIM: 54240178) | **Prodi:** S1 Teknik Informatika, IBIKKG | **Dosen:** Ir. Muhammad Ihsan Fawzi, S.Kom., M.Kom.
 
 ## 1. Siapa & Di Mana
-- **Pengguna Tunggal (Single User):** **Pak Bram Bravo**, CEO **PT Teknotama Prakarsa Mulia** (sekaligus mentor magang).
-- **Lokasi Operasional & Pertemuan:** Perusahaan beroperasi secara **virtual** (tanpa kantor fisik tetap); wawancara verifikasi kebutuhan dijadwalkan di **Kampus IBI Kwik Kian Gie (IBIKKG), Selasa, 1 Desember 2026**.
+- **Pengguna Tunggal (Single User):** **Pak Bram Bravo — CEO / CTO PT Teknotama Prakarsa Mulia (fokus layanan infrastruktur jaringan internet, instalasi hotspot/Wi-Fi, dan CCTV)**, sekaligus mentor magang mahasiswa.
+- **Lokasi Operasional & Pertemuan:** Perusahaan beroperasi secara **virtual** (tanpa kantor fisik tetap). Wawancara verifikasi kebutuhan telah dilaksanakan di **Kampus IBI Kwik Kian Gie (IBIKKG), Selasa, 1 Desember 2026**.
 
 ## 2. Masalah Saat Ini (Dalam Angka)
-- Pencatatan prospek klien B2B saat ini masih dilakukan manual pada aplikasi **Notes HP** dengan jumlah rata-rata **±3 prospek B2B per bulan** *(Perkiraan awal — menunggu verifikasi wawancara Selasa, 1 Desember 2026, karena selama ini masih mengandalkan relasi CEO dan tim marketing tanpa kampanye daring)*.
-- Catatan teks bebas menyulitkan pelacakan status tahapan (`New Lead` hingga `Won`/`Lost`), pencarian ringkasan kebutuhan teknis (BOQ/lokasi), dan pemantauan jadwal *follow-up* yang sudah jatuh tempo.
+- **Sumber Prospek:** Seluruh prospek B2B saat ini masih mengandalkan referensi mulut ke mulut (*word-of-mouth*) tanpa kampanye digital terstruktur.
+- **Volume Deal & Loss Terverifikasi:** Rata-rata klien yang berhasil *deal* hanya **5–6 klien per 2–3 bulan (±2–3 klien/bulan)**, sementara prospek potensial yang gagal *closing* (*loss*) mencapai **20–30 prospek per semester (±4–5 prospek/bulan)**.
+- **Tiga Kendala Utama Proses Manual (Notes HP & WhatsApp):**
+  - **(a)** Riwayat *follow-up* dan status komunikasi masih dicatat manual sehingga tim sering lupa progres terakhir dan mengulang pertanyaan yang sama ke klien.
+  - **(b)** Tidak ada catatan alasan kendala pada tiap kunjungan/tahapan untuk bahan evaluasi *closing* bulanan maupun tahunan.
+  - **(c)** Dokumentasi pekerjaan lapangan masih dikirim manual lewat WhatsApp sehingga memperlambat proses penagihan (*invoicing*).
 
 ## 3. Fitur Utama & Tambahan (Kegiatan Pengguna)
 | Kategori | Fitur (Kegiatan Pengguna) | Milestone |
@@ -28,4 +32,4 @@ Disimpan lokal lintas platform pada jalur relatif `data/teknotama_crm.db` (SQLit
 ![Wireframe Desktop Java Swing Aplikasi Prospek B2B PT Teknotama Prakarsa Mulia](sketsa.jpg)
 
 ## 6. Batasan Tegas (Di Luar Lingkup)
-Aplikasi ini **tidak mencakup**: (1) fitur Login / autentikasi multi-user (khusus satu pengguna: Pak Bram Bravo); (2) AI Lead Scoring / LLM API; (3) pengiriman WhatsApp atau Email otomatis (WA API / SMTP); (4) sinkronisasi Google Sheets, cloud database, atau server web; dan (5) modul Marketing (Outbound, Riset Website/RSS, Marketing Funnel, AI Case Study, maupun Master Harga).
+Aplikasi desktop Java *offline* ini **tidak mencakup**: (1) usulan pengembangan jangka panjang narasumber, yaitu **login multi-user berbasis web/mobile**, **AI auto-email *follow-up***, serta ***upload* file foto/video dokumentasi lapangan ke server**; (2) AI Lead Scoring / LLM API; (3) pengiriman WhatsApp atau Email otomatis (WA API / SMTP); (4) sinkronisasi Google Sheets, cloud database, atau server web; dan (5) modul Marketing (Outbound, Riset Website/RSS, Marketing Funnel, AI Case Study, maupun Master Harga).
