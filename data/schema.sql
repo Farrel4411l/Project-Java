@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS leads (
     status TEXT NOT NULL DEFAULT 'New Lead',
     followup_date TEXT,
     boq_summary TEXT,
+    blocker_reason TEXT,
+    doc_status TEXT NOT NULL DEFAULT 'Belum Ada Pekerjaan Lapangan',
     sales_notes TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))

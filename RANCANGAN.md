@@ -19,14 +19,14 @@
 | :--- | :--- | :--- |
 | **Inti 1** | Melihat seluruh daftar prospek B2B dalam tabel yang terurut dari jadwal *follow-up* terdekat / input terbaru di atas. | P10 |
 | **Inti 2** | Mencatat prospek B2B baru dengan validasi ketat (nama perusahaan wajib, min. 1 kontak Email/WA valid, kategori, status, tanggal `YYYY-MM-DD`). | P11 |
-| **Inti 3** | Mengubah rincian prospek dan memperbarui tahapan status pipeline (`New Lead`, `Contacted`, `Site Survey`, `Quotation`, `Won`, `Lost`). | P12 |
+| **Inti 3** | Mengubah rincian prospek, memperbarui tahapan status pipeline (`New Lead` s.d. `Won`/`Lost`), serta mencatat kendala tiap kunjungan dan status dokumentasi tagihan. | P12 |
 | **Inti 4** | Menghapus prospek salah input dengan dialog konfirmasi eksplisit yang menampilkan nama perusahaan. | P12 |
 | **Inti 5** | Mencari prospek berdasarkan nama perusahaan, PIC, atau lokasi serta menyaring menurut status pipeline. | P12 |
-| **Pemanis** | Panel ringkasan KPI atas, pengurutan klik kepala kolom (`TableRowSorter`), ekspor CSV UTF-8 BOM, dan pewarnaan status + pengingat merah jatuh tempo. | P12 |
+| **Pemanis** | Panel KPI atas, panel pratinjau riwayat komunikasi & evaluasi *closing* bulanan/tahunan, sorting kolom (`TableRowSorter`), ekspor CSV UTF-8 BOM, dan pewarnaan status + pengingat merah jatuh tempo. | P12 |
 
 ## 4. Rancangan Basis Data (`data/schema.sql`)
 Disimpan lokal lintas platform pada jalur relatif `data/teknotama_crm.db` (SQLite) dengan tabel tunggal `leads`:
-- `id` (`INTEGER PRIMARY KEY AUTOINCREMENT`), `company_name` (`TEXT NOT NULL`), `pic_name` (`TEXT`), `email` (`TEXT`), `whatsapp` (`TEXT`), `location` (`TEXT`), `service_category` (`TEXT NOT NULL`), `status` (`TEXT NOT NULL DEFAULT 'New Lead'`), `followup_date` (`TEXT`), `boq_summary` (`TEXT`), `sales_notes` (`TEXT`), `created_at` (`TEXT NOT NULL`), `updated_at` (`TEXT NOT NULL`).
+- `id` (`INTEGER PRIMARY KEY AUTOINCREMENT`), `company_name` (`TEXT NOT NULL`), `pic_name` (`TEXT`), `email` (`TEXT`), `whatsapp` (`TEXT`), `location` (`TEXT`), `service_category` (`TEXT NOT NULL`), `status` (`TEXT NOT NULL DEFAULT 'New Lead'`), `followup_date` (`TEXT`), `boq_summary` (`TEXT`), `blocker_reason` (`TEXT`), `doc_status` (`TEXT NOT NULL`), `sales_notes` (`TEXT`), `created_at` (`TEXT NOT NULL`), `updated_at` (`TEXT NOT NULL`).
 
 ## 5. Sketsa Antarmuka Desktop (`sketsa.jpg`)
 ![Wireframe Desktop Java Swing Aplikasi Prospek B2B PT Teknotama Prakarsa Mulia](sketsa.jpg)
