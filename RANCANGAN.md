@@ -3,7 +3,7 @@
 **Mahasiswa:** Muhammad Farrel Haidar (NIM: 54240178) | **Prodi:** S1 Teknik Informatika, IBIKKG | **Dosen:** Ir. Muhammad Ihsan Fawzi, S.Kom., M.Kom.
 
 ## 1. Siapa & Di Mana
-- **Pengguna Tunggal (Single User):** **Pak Bram Bravo — CEO / CTO PT Teknotama Prakarsa Mulia (fokus layanan infrastruktur jaringan internet, instalasi hotspot/Wi-Fi, dan CCTV)**, sekaligus mentor magang mahasiswa.
+- **Pengguna Tunggal (Single User):** **Pak Bram Bravo — Marketing PT Teknotama Prakarsa Mulia (fokus layanan infrastruktur jaringan internet, instalasi hotspot/Wi-Fi, dan CCTV)**, sekaligus mentor magang mahasiswa.
 - **Lokasi Operasional & Pertemuan:** Perusahaan beroperasi secara **virtual** (tanpa kantor fisik tetap). Wawancara verifikasi kebutuhan telah dilaksanakan di **Kampus IBI Kwik Kian Gie (IBIKKG), Selasa, 1 Desember 2026**.
 
 ## 2. Masalah Saat Ini (Dalam Angka)
@@ -32,4 +32,4 @@ Disimpan lokal lintas platform pada jalur relatif `data/teknotama_crm.db` (SQLit
 ![Wireframe Desktop Java Swing Aplikasi Prospek B2B PT Teknotama Prakarsa Mulia](sketsa.jpg)
 
 ## 6. Batasan Tegas (Di Luar Lingkup)
-Aplikasi desktop Java *offline* ini **tidak mencakup**: (1) usulan pengembangan jangka panjang narasumber, yaitu **login multi-user berbasis web/mobile**, **AI auto-email *follow-up***, serta ***upload* file foto/video dokumentasi lapangan ke server**; (2) AI Lead Scoring / LLM API; (3) pengiriman WhatsApp atau Email otomatis (WA API / SMTP); (4) sinkronisasi Google Sheets, cloud database, atau server web; dan (5) modul Marketing (Outbound, Riset Website/RSS, Marketing Funnel, AI Case Study, maupun Master Harga).
+Aplikasi desktop Java *offline* ini **tidak mencakup**: (1) usulan pengembangan jangka panjang narasumber, yaitu **login multi-user berbasis web/mobile**, **AI auto-email *follow-up***, serta ***upload* file foto/video dokumentasi lapangan ke server/cloud**; (2) modul Digital Marketing & AI Prospecting / SEO / Outbound / Riset Website / Funnel / Case Study / Master Harga; (3) pengiriman WhatsApp atau Email otomatis (WA API / SMTP) serta AI Lead Scoring; (4) sinkronisasi Google Sheets, cloud database, atau server web; dan (5) generator laporan presentasi PowerPoint (PPT) maupun PDF manajemen eksternal.
