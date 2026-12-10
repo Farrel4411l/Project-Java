@@ -3,6 +3,7 @@ package com.teknotama.crm.ui;
 import com.teknotama.crm.config.DatabaseManager;
 import com.teknotama.crm.dao.LeadDao;
 import com.teknotama.crm.model.Lead;
+import com.teknotama.crm.service.LeadValidator;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -33,6 +34,7 @@ public class MainFrame extends JFrame {
 
     private final LeadDao leadDao;
     private final DatabaseManager databaseManager;
+    private final LeadValidator leadValidator;
     private final LeadTableModel tableModel;
     private final JTable leadTable;
     private final JTextArea detailPreviewArea;
@@ -42,6 +44,7 @@ public class MainFrame extends JFrame {
         super("Teknotama CRM (TCRM) — Pencatatan Prospek B2B & Jadwal Follow-Up");
         this.leadDao = leadDao;
         this.databaseManager = databaseManager;
+        this.leadValidator = new LeadValidator();
         this.tableModel = new LeadTableModel();
         this.leadTable = new JTable(tableModel);
         this.detailPreviewArea = new JTextArea(5, 40);
@@ -75,8 +78,14 @@ public class MainFrame extends JFrame {
         headerPanel.add(subtitleLabel, BorderLayout.SOUTH);
 
         JPanel toolbarPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JButton addButton = new JButton("+ Tambah Prospek");
+        addButton.setFont(addButton.getFont().deriveFont(Font.BOLD));
+        addButton.addActionListener(e -> openAddDialog());
+
         JButton refreshButton = new JButton("Muat Ulang");
         refreshButton.addActionListener(e -> reloadLeads());
+
+        toolbarPanel.add(addButton);
         toolbarPanel.add(refreshButton);
 
         topContainer.add(headerPanel, BorderLayout.WEST);
@@ -124,6 +133,14 @@ public class MainFrame extends JFrame {
 
         pack();
         setLocationRelativeTo(null);
+    }
+
+    private void openAddDialog() {
+        LeadFormDialog dialog = new LeadFormDialog(this, leadDao, leadValidator);
+        dialog.setVisible(true);
+        if (dialog.isSaved()) {
+            reloadLeads();
+        }
     }
 
     private void updateDetailPreview() {

@@ -18,4 +18,13 @@ public interface LeadDao {
      * @throws SQLException bila terjadi kesalahan akses basis data
      */
     List<Lead> findAll() throws SQLException;
+
+    /**
+     * Menyimpan prospek B2B baru ke basis data dan mengisi ID hasil auto-increment.
+     *
+     * @param lead data prospek baru yang telah tervalidasi
+     * @return objek {@link Lead} yang tersimpan beserta ID
+     * @throws SQLException bila terjadi kesalahan penyimpanan
+     */
+    Lead insert(Lead lead) throws SQLException;
 }

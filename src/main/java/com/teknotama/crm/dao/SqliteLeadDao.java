@@ -10,6 +10,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -60,6 +61,49 @@ public class SqliteLeadDao implements LeadDao {
             }
         }
         return leads;
+    }
+
+    @Override
+    public Lead insert(Lead lead) throws SQLException {
+        String sql = """
+                INSERT INTO leads (
+                    company_name, pic_name, email, whatsapp, location,
+                    service_category, status, followup_date, boq_summary,
+                    blocker_reason, doc_status, sales_notes,
+                    created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'), datetime('now', 'localtime'))
+                """;
+        try (Connection conn = databaseManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, trimOrNull(lead.getCompanyName()));
+            ps.setString(2, trimOrNull(lead.getPicName()));
+            ps.setString(3, trimOrNull(lead.getEmail()));
+            ps.setString(4, trimOrNull(lead.getWhatsapp()));
+            ps.setString(5, trimOrNull(lead.getLocation()));
+            ps.setString(6, lead.getServiceCategory().getLabel());
+            ps.setString(7, lead.getStatus().getLabel());
+            ps.setString(8, trimOrNull(lead.getFollowupDate()));
+            ps.setString(9, trimOrNull(lead.getBoqSummary()));
+            ps.setString(10, trimOrNull(lead.getBlockerReason()));
+            ps.setString(11, (lead.getDocStatus() != null ? lead.getDocStatus() : DocBillingStatus.BELUM_ADA).getLabel());
+            ps.setString(12, trimOrNull(lead.getSalesNotes()));
+
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) {
+                    lead.setId(keys.getLong(1));
+                }
+            }
+        }
+        return lead;
+    }
+
+    protected static String trimOrNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     protected Lead mapRow(ResultSet rs) throws SQLException {
