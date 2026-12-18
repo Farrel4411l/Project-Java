@@ -10,6 +10,7 @@ import com.teknotama.crm.dao.PostgresLeadDao;
 import com.teknotama.crm.dao.PostgresUserDao;
 import com.teknotama.crm.dao.UserDao;
 import com.teknotama.crm.model.User;
+import com.teknotama.crm.service.GeminiAiService;
 import com.teknotama.crm.ui.LoginDialog;
 import com.teknotama.crm.ui.MainFrame;
 
@@ -28,8 +29,8 @@ import java.awt.GraphicsEnvironment;
 import java.util.concurrent.ExecutionException;
 
 /**
- * Titik masuk utama Teknotama B2B CRM (TCRM) Milestone P10 v2.0
- * (Autentikasi Multi-User Supabase PostgreSQL + Tampil Daftar Prospek Terurut Prioritas).
+ * Titik masuk utama Teknotama B2B CRM (TCRM) Versi 2.0
+ * (Java 17+ Swing FlatLaf + Supabase PostgreSQL 3NF + 2 Fitur Gemini AI).
  */
 public final class App {
 
@@ -49,20 +50,22 @@ public final class App {
         UserDao userDao = new PostgresUserDao(databaseManager);
         LeadDao leadDao = new PostgresLeadDao(databaseManager);
         FollowupLogDao logDao = new PostgresFollowupLogDao(databaseManager);
+        GeminiAiService aiService = new GeminiAiService(configLoader);
 
         if (GraphicsEnvironment.isHeadless()) {
             System.out.println("Teknotama B2B CRM (TCRM) v2.0 siap dengan target: " + databaseManager.getDisplayTarget());
             return;
         }
 
-        SwingUtilities.invokeLater(() -> initializeAndLaunch(databaseManager, userDao, leadDao, logDao));
+        SwingUtilities.invokeLater(() -> initializeAndLaunch(databaseManager, userDao, leadDao, logDao, aiService));
     }
 
     private static void initializeAndLaunch(
             DatabaseManager databaseManager,
             UserDao userDao,
             LeadDao leadDao,
-            FollowupLogDao logDao
+            FollowupLogDao logDao,
+            GeminiAiService aiService
     ) {
         JDialog connectingDialog = new JDialog((java.awt.Frame) null, "Menghubungkan ke Supabase Cloud...", false);
         connectingDialog.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
@@ -91,14 +94,17 @@ public final class App {
                 connectingDialog.dispose();
                 try {
                     get();
-                    openLoginAndMainFrame(databaseManager, userDao, leadDao, logDao);
+                    openLoginAndMainFrame(databaseManager, userDao, leadDao, logDao, aiService);
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
                 } catch (ExecutionException ex) {
                     Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
                     JOptionPane.showMessageDialog(
                             null,
-                            "Gagal terhubung ke basis data Supabase PostgreSQL:\n" + cause.getMessage(),
+                            "Gagal terhubung ke basis data Supabase PostgreSQL:\n" + cause.getMessage()
+                                    + "\n\nPeriksa:\n"
+                                    + "1. Kredensial & URL pada berkas config.properties (sslmode=require).\n"
+                                    + "2. Koneksi internet / hotspot (pastikan port 5432 atau 6543 tidak diblokir firewall).",
                             "Kesalahan Koneksi Supabase",
                             JOptionPane.ERROR_MESSAGE
                     );
@@ -112,7 +118,8 @@ public final class App {
             DatabaseManager databaseManager,
             UserDao userDao,
             LeadDao leadDao,
-            FollowupLogDao logDao
+            FollowupLogDao logDao,
+            GeminiAiService aiService
     ) {
         LoginDialog loginDialog = new LoginDialog(null, userDao, databaseManager.getDisplayTarget());
         User authenticated = loginDialog.authenticate();
@@ -124,20 +131,33 @@ public final class App {
                 leadDao,
                 userDao,
                 logDao,
+                aiService,
                 databaseManager,
                 () -> SwingUtilities.invokeLater(
-                        () -> openLoginAndMainFrame(databaseManager, userDao, leadDao, logDao)
+                        () -> openLoginAndMainFrame(databaseManager, userDao, leadDao, logDao, aiService)
                 )
         );
         frame.setVisible(true);
     }
 
     private static void reportMissingConfig(ConfigLoader configLoader) {
-        String msg = "Salin config.example.properties menjadi config.properties dan isi kredensial Supabase PostgreSQL.";
-        System.out.println(msg + " Lokasi: " + configLoader.getConfigFile().toAbsolutePath());
+        String msg = """
+                Berkas konfigurasi kredensial Supabase PostgreSQL (config.properties) belum tersedia atau masih berisi placeholder.
+
+                Langkah penyiapan:
+                1. Salin config.example.properties menjadi config.properties di direktori aplikasi.
+                2. Isi DB_URL (sslmode=require&prepareThreshold=0), DB_USER, DB_PASS, dan GEMINI_API_KEY.
+                3. Jalankan ulang aplikasi java -jar target/teknotama-crm.jar.
+                """;
+        System.out.println(msg);
+        System.out.println("Lokasi berkas yang dicari: " + configLoader.getConfigFile().toAbsolutePath());
+
         if (!GraphicsEnvironment.isHeadless()) {
             SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(
-                    null, msg, "Konfigurasi config.properties Diperlukan", JOptionPane.INFORMATION_MESSAGE
+                    null,
+                    msg + "\nLokasi yang dicari:\n" + configLoader.getConfigFile().toAbsolutePath(),
+                    "Konfigurasi config.properties Diperlukan",
+                    JOptionPane.INFORMATION_MESSAGE
             ));
         }
     }
@@ -147,6 +167,7 @@ public final class App {
         UIManager.put("OptionPane.noButtonText", "Tidak");
         UIManager.put("OptionPane.cancelButtonText", "Batal");
         UIManager.put("OptionPane.okButtonText", "OK");
+
         try {
             FlatLightLaf.setup();
         } catch (Throwable ex) {

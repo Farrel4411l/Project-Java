@@ -6,11 +6,17 @@ import com.teknotama.crm.dao.LeadDao;
 import com.teknotama.crm.dao.UserDao;
 import com.teknotama.crm.model.FollowupLog;
 import com.teknotama.crm.model.Lead;
+import com.teknotama.crm.model.LeadStatus;
 import com.teknotama.crm.model.User;
+import com.teknotama.crm.service.CsvExporter;
+import com.teknotama.crm.service.GeminiAiService;
 import com.teknotama.crm.service.LeadValidator;
 
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -19,110 +25,224 @@ import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
+import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingWorker;
+import javax.swing.Timer;
+import javax.swing.UIManager;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.TableColumnModel;
+import javax.swing.table.TableRowSorter;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Jendela utama Milestone P10 v2.0 (Fitur 1: Tampil seluruh prospek B2B tersinkronisasi Supabase PostgreSQL).
+ * Jendela utama Teknotama B2B CRM (TCRM) Versi 2.0 (Multi-User Supabase PostgreSQL + 2 Fitur Gemini AI).
+ * Seluruh operasi jaringan (JDBC &amp; HTTPS AI) berjalan asinkron via {@link SwingWorker} agar EDT responsif,
+ * dengan auto-polling sinkronisasi setiap 30 detik serta bebas absolute positioning.
  */
 public class MainFrame extends JFrame {
+
+    private static final String ALL_STATUS_OPTION = "Semua Status";
+    private static final int AUTO_SYNC_INTERVAL_MS = 30_000;
+    private static final int SEARCH_DEBOUNCE_MS = 250;
+    private static final DateTimeFormatter CLOCK_FMT = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     private final User currentUser;
     private final LeadDao leadDao;
     private final UserDao userDao;
     private final FollowupLogDao logDao;
+    private final GeminiAiService aiService;
     private final DatabaseManager databaseManager;
     private final Runnable onLogoutCallback;
-    private final LeadValidator leadValidator = new LeadValidator();
 
-    private final LeadTableModel tableModel = new LeadTableModel();
-    private final JTable leadTable = new JTable(tableModel);
-    private final JTextArea detailPreviewArea = new JTextArea(5, 40);
+    private final LeadValidator leadValidator;
+    private final CsvExporter csvExporter;
+    private final LeadTableModel tableModel;
+    private final JTable leadTable;
+    private final TableRowSorter<LeadTableModel> tableSorter;
+
+    private final JLabel kpiTotalValue = new JLabel("0");
+    private final JLabel kpiSurveyValue = new JLabel("0");
+    private final JLabel kpiWonValue = new JLabel("0");
+    private final JLabel kpiOverdueValue = new JLabel("0");
+
+    private final JTextField searchField = new JTextField(18);
+    private final JComboBox<Object> statusFilterCombo = new JComboBox<>();
+    private final JTextArea detailPreviewArea = new JTextArea(6, 40);
     private final JLabel statusBarLabel = new JLabel();
+    private final JLabel syncIndicatorLabel = new JLabel("Siap");
     private final JButton syncButton = new JButton("Sinkronkan");
+
+    private final AtomicBoolean syncInProgress = new AtomicBoolean(false);
+    private final AtomicBoolean modalOpen = new AtomicBoolean(false);
     private final AtomicLong detailRequestSeq = new AtomicLong(0);
+
+    private final Timer syncTimer;
+    private final Timer searchDebounceTimer;
 
     public MainFrame(
             User currentUser,
             LeadDao leadDao,
             UserDao userDao,
             FollowupLogDao logDao,
+            GeminiAiService aiService,
             DatabaseManager databaseManager,
             Runnable onLogoutCallback
     ) {
-        super("Teknotama CRM (TCRM) v2.0 — Daftar Prospek B2B Multi-User");
+        super("Teknotama CRM (TCRM) v2.0 — Multi-User Supabase & Gemini AI");
         this.currentUser = currentUser;
         this.leadDao = leadDao;
         this.userDao = userDao;
         this.logDao = logDao;
+        this.aiService = aiService;
         this.databaseManager = databaseManager;
         this.onLogoutCallback = onLogoutCallback;
 
+        this.leadValidator = new LeadValidator();
+        this.csvExporter = new CsvExporter();
+        this.tableModel = new LeadTableModel();
+        this.leadTable = new JTable(tableModel);
+        this.tableSorter = new TableRowSorter<>(tableModel);
+
+        ensureIndonesianOptionPaneButtons();
         initUi();
-        syncFromCloud();
+
+        this.searchDebounceTimer = new Timer(SEARCH_DEBOUNCE_MS, e -> syncFromCloud(false));
+        this.searchDebounceTimer.setRepeats(false);
+
+        this.syncTimer = new Timer(AUTO_SYNC_INTERVAL_MS, e -> {
+            if (!syncInProgress.get() && !modalOpen.get()) {
+                syncFromCloud(true);
+            }
+        });
+        this.syncTimer.setRepeats(true);
+        this.syncTimer.start();
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                stopTimers();
+            }
+        });
+
+        syncFromCloud(false);
+    }
+
+    private void ensureIndonesianOptionPaneButtons() {
+        UIManager.put("OptionPane.yesButtonText", "Ya");
+        UIManager.put("OptionPane.noButtonText", "Tidak");
+        UIManager.put("OptionPane.cancelButtonText", "Batal");
+        UIManager.put("OptionPane.okButtonText", "OK");
+    }
+
+    private void stopTimers() {
+        if (syncTimer != null) {
+            syncTimer.stop();
+        }
+        if (searchDebounceTimer != null) {
+            searchDebounceTimer.stop();
+        }
     }
 
     private void initUi() {
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setMinimumSize(new Dimension(1120, 680));
-        setPreferredSize(new Dimension(1280, 740));
+        setMinimumSize(new Dimension(1180, 700));
+        setPreferredSize(new Dimension(1340, 780));
 
         JPanel rootPanel = new JPanel(new BorderLayout(10, 10));
         rootPanel.setBorder(BorderFactory.createEmptyBorder(12, 14, 10, 14));
         setContentPane(rootPanel);
 
-        JPanel topContainer = new JPanel(new BorderLayout(8, 8));
+        // NORTH: Header + Bilah Sesi User + 4 Kartu KPI + Toolbar
+        JPanel northContainer = new JPanel();
+        northContainer.setLayout(new BoxLayout(northContainer, BoxLayout.Y_AXIS));
 
-        JPanel headerPanel = new JPanel(new BorderLayout());
-        JLabel titleLabel = new JLabel("Daftar Prospek B2B & Jadwal Follow-Up — PT Teknotama Prakarsa Mulia");
-        titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 16f));
+        JPanel headerPanel = new JPanel(new BorderLayout(10, 0));
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+
+        JPanel titleBox = new JPanel(new BorderLayout());
+        JLabel titleLabel = new JLabel("Pencatatan Prospek B2B & Jadwal Follow-Up — PT Teknotama Prakarsa Mulia");
+        titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 17f));
         JLabel subtitleLabel = new JLabel(
-                "Sinkronisasi Supabase PostgreSQL | Urutan default: jadwal follow-up terdekat di atas"
+                "Arsitektur v2.0: Sinkronisasi Multi-User Supabase PostgreSQL + 2 Fitur Gemini AI (BR-06 HITL)"
         );
         subtitleLabel.setForeground(new Color(90, 102, 118));
-        headerPanel.add(titleLabel, BorderLayout.NORTH);
-        headerPanel.add(subtitleLabel, BorderLayout.SOUTH);
+        titleBox.add(titleLabel, BorderLayout.NORTH);
+        titleBox.add(subtitleLabel, BorderLayout.SOUTH);
 
-        JPanel toolbarPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        String userDisplay = currentUser != null ? currentUser.getDisplayName() : "Tim Marketing";
-        toolbarPanel.add(new JLabel("Pengguna: " + userDisplay));
-        JButton addButton = new JButton("+ Tambah Prospek");
-        addButton.setFont(addButton.getFont().deriveFont(Font.BOLD));
-        addButton.addActionListener(e -> openAddDialog());
-        syncButton.addActionListener(e -> syncFromCloud());
-        JButton logoutButton = new JButton("Logout");
-        logoutButton.addActionListener(e -> {
-            dispose();
-            if (onLogoutCallback != null) {
-                onLogoutCallback.run();
-            }
-        });
-        toolbarPanel.add(addButton);
-        toolbarPanel.add(syncButton);
-        toolbarPanel.add(logoutButton);
+        JPanel sessionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
+        String userDisplay = currentUser != null ? currentUser.getDisplayName() + " (" + currentUser.getRole() + ")" : "Tim Marketing";
+        JLabel userSessionLabel = new JLabel("Pengguna Aktif: " + userDisplay);
+        userSessionLabel.setFont(userSessionLabel.getFont().deriveFont(Font.BOLD, 12.5f));
+        userSessionLabel.setForeground(new Color(0x1E, 0x3A, 0x8A));
 
-        topContainer.add(headerPanel, BorderLayout.WEST);
-        topContainer.add(toolbarPanel, BorderLayout.EAST);
-        rootPanel.add(topContainer, BorderLayout.NORTH);
+        syncButton.addActionListener(e -> syncFromCloud(false));
+        JButton logoutButton = new JButton("Ganti Pengguna / Logout");
+        logoutButton.addActionListener(e -> performLogout());
 
-        leadTable.setRowHeight(28);
+        sessionPanel.add(userSessionLabel);
+        sessionPanel.add(syncButton);
+        sessionPanel.add(logoutButton);
+
+        headerPanel.add(titleBox, BorderLayout.WEST);
+        headerPanel.add(sessionPanel, BorderLayout.EAST);
+
+        JPanel kpiPanel = buildKpiPanel();
+        JPanel toolbarPanel = buildToolbarPanel();
+
+        northContainer.add(headerPanel);
+        northContainer.add(kpiPanel);
+        northContainer.add(toolbarPanel);
+        rootPanel.add(northContainer, BorderLayout.NORTH);
+
+        // CENTER: JTable + JSplitPane Detail Prospek & Timeline Multi-User
+        leadTable.setRowHeight(30);
         leadTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         leadTable.setFillsViewportHeight(true);
         leadTable.getTableHeader().setReorderingAllowed(false);
+
+        configureTableSorter();
+        leadTable.setRowSorter(tableSorter);
+        leadTable.setDefaultRenderer(Object.class, new StatusCellRenderer());
+        leadTable.setDefaultRenderer(String.class, new StatusCellRenderer());
+        leadTable.setDefaultRenderer(Long.class, new StatusCellRenderer());
         configureColumnWidths();
 
         leadTable.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 updateDetailPreview();
+            }
+        });
+
+        leadTable.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2 && leadTable.getSelectedRow() >= 0) {
+                    openEditDialog();
+                }
             }
         });
 
@@ -133,7 +253,7 @@ public class MainFrame extends JFrame {
         detailPreviewArea.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
 
         JPanel detailPanel = new JPanel(new BorderLayout());
-        detailPanel.setBorder(BorderFactory.createTitledBorder("Detail Prospek, Kendala & Timeline Riwayat Follow-Up"));
+        detailPanel.setBorder(BorderFactory.createTitledBorder("Detail Prospek, Jejak Audit User, Kendala & Timeline Riwayat Follow-Up"));
         detailPanel.add(new JScrollPane(detailPreviewArea), BorderLayout.CENTER);
 
         JSplitPane splitPane = new JSplitPane(
@@ -141,18 +261,135 @@ public class MainFrame extends JFrame {
                 new JScrollPane(leadTable),
                 detailPanel
         );
-        splitPane.setResizeWeight(0.72);
+        splitPane.setResizeWeight(0.71);
         splitPane.setOneTouchExpandable(true);
         rootPanel.add(splitPane, BorderLayout.CENTER);
 
-        JPanel statusPanel = new JPanel(new BorderLayout());
+        // SOUTH: Status Bar + Status Sinkronisasi
+        JPanel statusPanel = new JPanel(new BorderLayout(10, 0));
         statusPanel.setBorder(BorderFactory.createEmptyBorder(4, 2, 0, 2));
         statusBarLabel.setForeground(new Color(71, 85, 105));
+        syncIndicatorLabel.setForeground(new Color(0x05, 0x96, 0x69));
         statusPanel.add(statusBarLabel, BorderLayout.WEST);
+        statusPanel.add(syncIndicatorLabel, BorderLayout.EAST);
         rootPanel.add(statusPanel, BorderLayout.SOUTH);
 
         pack();
         setLocationRelativeTo(null);
+    }
+
+    private JPanel buildKpiPanel() {
+        JPanel kpiGrid = new JPanel(new GridLayout(1, 4, 12, 0));
+        kpiGrid.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+
+        kpiGrid.add(createKpiCard("Total Prospek", kpiTotalValue, new Color(0xEF, 0xF6, 0xFF), new Color(0x1D, 0x4E, 0xD8)));
+        kpiGrid.add(createKpiCard("Tahap Site Survey", kpiSurveyValue, new Color(0xFF, 0xFB, 0xEB), new Color(0xD9, 0x77, 0x06)));
+        kpiGrid.add(createKpiCard("Prospek Won", kpiWonValue, new Color(0xEC, 0xFD, 0xF5), new Color(0x05, 0x96, 0x69)));
+        kpiGrid.add(createKpiCard("Jatuh Tempo Follow-Up", kpiOverdueValue, new Color(0xFE, 0xF2, 0xF2), new Color(0xDC, 0x26, 0x26)));
+
+        return kpiGrid;
+    }
+
+    private JPanel createKpiCard(String labelText, JLabel valueLabel, Color bgColor, Color accentColor) {
+        JPanel card = new JPanel(new BorderLayout(4, 4));
+        card.setBackground(bgColor);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(accentColor, 1, true),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)
+        ));
+
+        JLabel title = new JLabel(labelText);
+        title.setForeground(new Color(0x33, 0x41, 0x55));
+        title.setFont(title.getFont().deriveFont(Font.PLAIN, 12f));
+
+        valueLabel.setForeground(accentColor);
+        valueLabel.setFont(valueLabel.getFont().deriveFont(Font.BOLD, 22f));
+
+        card.add(title, BorderLayout.NORTH);
+        card.add(valueLabel, BorderLayout.CENTER);
+        return card;
+    }
+
+    private JPanel buildToolbarPanel() {
+        JPanel toolbar = new JPanel(new BorderLayout(8, 6));
+        toolbar.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+
+        JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        searchField.setToolTipText("Cari berdasarkan Nama Perusahaan, Nama PIC, atau Lokasi Proyek");
+        searchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                applySearchAndFilter();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                applySearchAndFilter();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                applySearchAndFilter();
+            }
+        });
+
+        statusFilterCombo.addItem(ALL_STATUS_OPTION);
+        for (LeadStatus status : LeadStatus.values()) {
+            statusFilterCombo.addItem(status);
+        }
+        statusFilterCombo.addActionListener(e -> syncFromCloud(false));
+
+        JButton resetButton = new JButton("Reset");
+        resetButton.addActionListener(e -> {
+            searchField.setText("");
+            statusFilterCombo.setSelectedIndex(0);
+            syncFromCloud(false);
+        });
+
+        filterPanel.add(new JLabel("Cari:"));
+        filterPanel.add(searchField);
+        filterPanel.add(new JLabel("Status:"));
+        filterPanel.add(statusFilterCombo);
+        filterPanel.add(resetButton);
+
+        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        JButton addButton = new JButton("+ Tambah Prospek");
+        addButton.setFont(addButton.getFont().deriveFont(Font.BOLD));
+        addButton.addActionListener(e -> openAddDialog());
+
+        JButton editButton = new JButton("Ubah");
+        editButton.addActionListener(e -> openEditDialog());
+
+        JButton deleteButton = new JButton("Hapus");
+        deleteButton.addActionListener(e -> deleteSelectedLead());
+
+        JButton aiFollowupButton = new JButton("Bantu Follow-Up (AI)");
+        aiFollowupButton.setFont(aiFollowupButton.getFont().deriveFont(Font.BOLD));
+        aiFollowupButton.addActionListener(e -> openAiFollowupAssistant());
+
+        JButton evalButton = new JButton("Evaluasi Closing");
+        evalButton.addActionListener(e -> openEvaluationDialog());
+
+        JButton exportButton = new JButton("Ekspor CSV");
+        exportButton.addActionListener(e -> exportCsv());
+
+        actionPanel.add(addButton);
+        actionPanel.add(editButton);
+        actionPanel.add(deleteButton);
+        actionPanel.add(aiFollowupButton);
+        actionPanel.add(evalButton);
+        actionPanel.add(exportButton);
+
+        toolbar.add(filterPanel, BorderLayout.WEST);
+        toolbar.add(actionPanel, BorderLayout.EAST);
+        return toolbar;
+    }
+
+    private void configureTableSorter() {
+        tableSorter.setComparator(LeadTableModel.COL_FOLLOWUP_DATE, Comparator.comparing(val -> {
+            String s = val == null ? "" : val.toString().trim();
+            return (s.isEmpty() || "-".equals(s)) ? "9999-99-99" : s;
+        }));
     }
 
     private void configureColumnWidths() {
@@ -165,29 +402,32 @@ public class MainFrame extends JFrame {
         cm.getColumn(LeadTableModel.COL_LOCATION).setPreferredWidth(100);
         cm.getColumn(LeadTableModel.COL_CATEGORY).setPreferredWidth(155);
         cm.getColumn(LeadTableModel.COL_STATUS).setPreferredWidth(95);
-        cm.getColumn(LeadTableModel.COL_FOLLOWUP_DATE).setPreferredWidth(115);
+        cm.getColumn(LeadTableModel.COL_FOLLOWUP_DATE).setPreferredWidth(130);
         cm.getColumn(LeadTableModel.COL_DOC_STATUS).setPreferredWidth(160);
         cm.getColumn(LeadTableModel.COL_BLOCKER).setPreferredWidth(140);
         cm.getColumn(LeadTableModel.COL_OWNER).setPreferredWidth(155);
     }
 
+    private void applySearchAndFilter() {
+        searchDebounceTimer.restart();
+    }
+
     private void updateDetailPreview() {
-        int row = leadTable.getSelectedRow();
+        Lead lead = getSelectedLead();
         long reqId = detailRequestSeq.incrementAndGet();
-        if (row < 0) {
-            detailPreviewArea.setText("Pilih satu prospek pada tabel untuk melihat detail dan riwayat follow-up.");
-            return;
-        }
-        Lead lead = tableModel.getLeadAt(row);
         if (lead == null) {
+            detailPreviewArea.setText("Pilih satu prospek pada tabel untuk melihat kebutuhan BOQ, kendala kunjungan, "
+                    + "status dokumentasi penagihan, penanggung jawab, serta timeline riwayat follow-up lintas pengguna.");
             return;
         }
-        String summary = "Perusahaan: " + safeText(lead.getCompanyName())
-                + "  |  PIC Sales: " + safeText(lead.getAssignedToName()) + "\n"
-                + "Kendala Kunjungan: " + safeText(lead.getBlockerReason())
-                + "  |  Status Dokumentasi: " + (lead.getDocStatus() != null ? lead.getDocStatus().getLabel() : "-") + "\n"
-                + "Kebutuhan BOQ: " + safeText(lead.getBoqSummary());
-        detailPreviewArea.setText(summary + "\nTimeline Log Follow-Up: Memuat...");
+
+        String headerSummary = buildDetailHeader(lead);
+        detailPreviewArea.setText(headerSummary + "\nTimeline Log Follow-Up (Multi-User): Memuat...");
+        detailPreviewArea.setCaretPosition(0);
+
+        if (logDao == null || lead.getId() <= 0) {
+            return;
+        }
 
         SwingWorker<List<FollowupLog>, Void> worker = new SwingWorker<>() {
             @Override
@@ -202,22 +442,43 @@ public class MainFrame extends JFrame {
                 }
                 try {
                     List<FollowupLog> logs = get();
-                    StringBuilder sb = new StringBuilder(summary).append("\nTimeline Log Follow-Up:\n");
-                    if (logs.isEmpty()) {
-                        sb.append(safeText(lead.getSalesNotes()));
-                    } else {
+                    StringBuilder timeline = new StringBuilder();
+                    if (logs != null && !logs.isEmpty()) {
                         for (FollowupLog log : logs) {
-                            sb.append("• ").append(log.formatTimelineEntry()).append('\n');
+                            timeline.append("• ").append(log.formatTimelineEntry()).append('\n');
                         }
+                    } else if (lead.getSalesNotes() != null && !lead.getSalesNotes().isBlank()) {
+                        timeline.append(lead.getSalesNotes().trim());
+                    } else {
+                        timeline.append("-");
                     }
-                    detailPreviewArea.setText(sb.toString().trim());
+                    detailPreviewArea.setText(headerSummary + "\nTimeline Log Follow-Up (Multi-User):\n" + timeline.toString().trim());
                     detailPreviewArea.setCaretPosition(0);
                 } catch (Exception ex) {
-                    detailPreviewArea.setText(summary);
+                    detailPreviewArea.setText(headerSummary + "\nRingkasan Catatan:\n" + safeText(lead.getSalesNotes()));
                 }
             }
         };
         worker.execute();
+    }
+
+    private String buildDetailHeader(Lead lead) {
+        return "Perusahaan: " + safeText(lead.getCompanyName())
+                + "  |  PIC Klien: " + safeText(lead.getPicName())
+                + "  |  PIC Sales: " + safeText(lead.getAssignedToName())
+                + "  |  Diperbarui Oleh: " + safeText(lead.getUpdatedByName()) + "\n"
+                + "Kendala Kunjungan: " + safeText(lead.getBlockerReason())
+                + "  |  Status Dokumentasi Penagihan: " + (lead.getDocStatus() != null ? lead.getDocStatus().getLabel() : "-") + "\n"
+                + "Kebutuhan BOQ: " + safeText(lead.getBoqSummary());
+    }
+
+    private Lead getSelectedLead() {
+        int viewRow = leadTable.getSelectedRow();
+        if (viewRow < 0) {
+            return null;
+        }
+        int modelRow = leadTable.convertRowIndexToModel(viewRow);
+        return tableModel.getLeadAt(modelRow);
     }
 
     private void openAddDialog() {
@@ -236,25 +497,99 @@ public class MainFrame extends JFrame {
                     LeadFormDialog dialog = new LeadFormDialog(
                             MainFrame.this, currentUser, users, leadDao, logDao, leadValidator, null, List.of()
                     );
-                    dialog.setVisible(true);
+                    modalOpen.set(true);
+                    try {
+                        dialog.setVisible(true);
+                    } finally {
+                        modalOpen.set(false);
+                    }
                     if (dialog.isSaved()) {
-                        syncFromCloud();
+                        syncFromCloud(false);
                     }
                 } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(
-                            MainFrame.this,
-                            "Gagal memuat daftar pengguna:\n" + ex.getMessage(),
-                            "Kesalahan Basis Data",
-                            JOptionPane.ERROR_MESSAGE
-                    );
+                    showDbError("Gagal memuat daftar pengguna dari Supabase Cloud", ex);
                 }
             }
         };
         worker.execute();
     }
 
-    public final void syncFromCloud() {
+    private void openEditDialog() {
+        Lead selected = getSelectedLead();
+        if (selected == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Pilih satu baris prospek pada tabel terlebih dahulu untuk diubah.",
+                    "Tidak Ada Baris Dipilih",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
         syncButton.setEnabled(false);
+        SwingWorker<EditFormData, Void> worker = new SwingWorker<>() {
+            @Override
+            protected EditFormData doInBackground() throws Exception {
+                List<User> users = userDao.findAllUsers();
+                List<FollowupLog> logs = logDao.findByLeadId(selected.getId());
+                return new EditFormData(users, logs);
+            }
+
+            @Override
+            protected void done() {
+                syncButton.setEnabled(true);
+                try {
+                    EditFormData data = get();
+                    LeadFormDialog dialog = new LeadFormDialog(
+                            MainFrame.this,
+                            currentUser,
+                            data.users(),
+                            leadDao,
+                            logDao,
+                            leadValidator,
+                            selected,
+                            data.logs()
+                    );
+                    modalOpen.set(true);
+                    try {
+                        dialog.setVisible(true);
+                    } finally {
+                        modalOpen.set(false);
+                    }
+                    if (dialog.isSaved()) {
+                        syncFromCloud(false);
+                    }
+                } catch (Exception ex) {
+                    showDbError("Gagal memuat rincian prospek dari Supabase Cloud", ex);
+                }
+            }
+        };
+        worker.execute();
+    }
+
+    private void openAiFollowupAssistant() {
+        Lead selected = getSelectedLead();
+        if (selected == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Pilih satu baris prospek pada tabel terlebih dahulu untuk menjalankan Bantu Follow-Up (AI).",
+                    "Tidak Ada Baris Dipilih",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        AiAssistantDialog dialog = new AiAssistantDialog(this, selected, logDao, aiService);
+        modalOpen.set(true);
+        try {
+            dialog.setVisible(true);
+        } finally {
+            modalOpen.set(false);
+        }
+    }
+
+    private void openEvaluationDialog() {
+        syncIndicatorLabel.setText("Memuat data evaluasi...");
         SwingWorker<List<Lead>, Void> worker = new SwingWorker<>() {
             @Override
             protected List<Lead> doInBackground() throws Exception {
@@ -263,29 +598,263 @@ public class MainFrame extends JFrame {
 
             @Override
             protected void done() {
-                syncButton.setEnabled(true);
+                syncIndicatorLabel.setText("Siap");
                 try {
-                    List<Lead> leads = get();
-                    tableModel.setLeads(leads);
-                    updateDetailPreview();
-                    statusBarLabel.setText("Menampilkan " + leads.size() + " prospek B2B | Cloud DB: " + databaseManager.getDisplayTarget());
-                } catch (InterruptedException ex) {
-                    Thread.currentThread().interrupt();
-                } catch (ExecutionException ex) {
-                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-                    JOptionPane.showMessageDialog(
-                            MainFrame.this,
-                            "Gagal memuat prospek dari Supabase Cloud:\n" + cause.getMessage(),
-                            "Kesalahan Basis Data",
-                            JOptionPane.ERROR_MESSAGE
-                    );
+                    List<Lead> allLeads = get();
+                    ClosingEvaluationDialog dialog = new ClosingEvaluationDialog(MainFrame.this, allLeads, aiService);
+                    modalOpen.set(true);
+                    try {
+                        dialog.setVisible(true);
+                    } finally {
+                        modalOpen.set(false);
+                    }
+                } catch (Exception ex) {
+                    showDbError("Gagal memuat data untuk evaluasi closing", ex);
                 }
             }
         };
         worker.execute();
     }
 
+    private void deleteSelectedLead() {
+        Lead selected = getSelectedLead();
+        if (selected == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Pilih satu baris prospek pada tabel terlebih dahulu untuk dihapus.",
+                    "Tidak Ada Baris Dipilih",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        int choice;
+        modalOpen.set(true);
+        try {
+            choice = JOptionPane.showConfirmDialog(
+                    this,
+                    "Apakah Anda yakin ingin menghapus data prospek:\n\"" + selected.getCompanyName() + "\"?\n"
+                            + "Seluruh riwayat follow-up terkait juga akan dihapus. Tindakan ini tidak dapat dibatalkan.",
+                    "Konfirmasi Hapus Prospek",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE
+            );
+        } finally {
+            modalOpen.set(false);
+        }
+
+        if (choice == JOptionPane.YES_OPTION) {
+            syncIndicatorLabel.setText("Menghapus prospek...");
+            SwingWorker<Boolean, Void> worker = new SwingWorker<>() {
+                @Override
+                protected Boolean doInBackground() throws Exception {
+                    return leadDao.delete(selected.getId());
+                }
+
+                @Override
+                protected void done() {
+                    try {
+                        get();
+                        syncFromCloud(false);
+                    } catch (Exception ex) {
+                        showDbError("Gagal menghapus prospek dari basis data", ex);
+                    }
+                }
+            };
+            worker.execute();
+        }
+    }
+
+    private void exportCsv() {
+        List<Lead> displayedLeads = tableModel.getLeads();
+        if (displayedLeads.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Tidak ada data prospek yang dapat diekspor saat ini.",
+                    "Data Kosong",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Simpan Daftar Prospek sebagai CSV (UTF-8 BOM)");
+        chooser.setFileFilter(new FileNameExtensionFilter("CSV (Comma Separated Values) (*.csv)", "csv"));
+        chooser.setSelectedFile(new File("prospek_teknotama_" + LocalDate.now() + ".csv"));
+
+        modalOpen.set(true);
+        try {
+            if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+                return;
+            }
+
+            Path target = chooser.getSelectedFile().toPath();
+            if (!target.getFileName().toString().toLowerCase().endsWith(".csv")) {
+                target = target.resolveSibling(target.getFileName() + ".csv");
+            }
+
+            if (Files.exists(target)) {
+                int overwrite = JOptionPane.showConfirmDialog(
+                        this,
+                        "Berkas \"" + target.getFileName() + "\" sudah ada. Timpa berkas yang ada?",
+                        "Konfirmasi Timpa Berkas",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.QUESTION_MESSAGE
+                );
+                if (overwrite != JOptionPane.YES_OPTION) {
+                    return;
+                }
+            }
+
+            csvExporter.exportToCsv(displayedLeads, target);
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Berhasil mengekspor " + displayedLeads.size() + " prospek ke:\n" + target.toAbsolutePath(),
+                    "Ekspor CSV Berhasil",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Gagal mengekspor berkas CSV.\n"
+                            + "Jika berkas target sedang dibuka di Microsoft Excel atau berada di folder read-only, "
+                            + "tutup Excel atau pilih lokasi lain lalu coba lagi.\n\nDetail: " + ex.getMessage(),
+                    "Kesalahan Ekspor CSV",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        } finally {
+            modalOpen.set(false);
+        }
+    }
+
+    /**
+     * Memuat ulang seluruh data dan hasil pencarian/filter dari Supabase PostgreSQL melalui {@link SwingWorker}
+     * tanpa memblokir Event Dispatch Thread Swing.
+     */
+    public final void syncFromCloud(boolean backgroundPoll) {
+        if (!syncInProgress.compareAndSet(false, true)) {
+            return;
+        }
+
+        final String query = searchField.getText();
+        final Object selectedStatus = statusFilterCombo.getSelectedItem();
+        final LeadStatus statusFilter = (selectedStatus instanceof LeadStatus ls) ? ls : null;
+        final Lead previouslySelected = getSelectedLead();
+        final Long preservedId = previouslySelected != null ? previouslySelected.getId() : null;
+
+        if (!backgroundPoll) {
+            syncButton.setEnabled(false);
+            syncIndicatorLabel.setForeground(new Color(0x1D, 0x4E, 0xD8));
+            syncIndicatorLabel.setText("Menyinkronkan Supabase...");
+        }
+
+        SwingWorker<SyncResult, Void> worker = new SwingWorker<>() {
+            @Override
+            protected SyncResult doInBackground() throws Exception {
+                List<Lead> allLeads = leadDao.findAll();
+                List<Lead> visibleLeads = ((query == null || query.isBlank()) && statusFilter == null)
+                        ? allLeads
+                        : leadDao.searchAndFilter(query, statusFilter);
+                return new SyncResult(allLeads, visibleLeads);
+            }
+
+            @Override
+            protected void done() {
+                syncInProgress.set(false);
+                syncButton.setEnabled(true);
+                try {
+                    SyncResult result = get();
+                    tableModel.setLeads(result.visibleLeads());
+                    restoreSelectionById(preservedId);
+                    refreshKpiCards(result.allLeads());
+                    updateDetailPreview();
+
+                    statusBarLabel.setText(
+                            "Menampilkan " + result.visibleLeads().size() + " dari " + result.allLeads().size()
+                                    + " prospek B2B | Cloud DB: " + databaseManager.getDisplayTarget()
+                    );
+                    syncIndicatorLabel.setForeground(new Color(0x05, 0x96, 0x69));
+                    syncIndicatorLabel.setText("Tersinkronisasi pukul " + LocalTime.now().format(CLOCK_FMT));
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException ex) {
+                    syncIndicatorLabel.setForeground(new Color(0xB9, 0x1C, 0x1C));
+                    syncIndicatorLabel.setText("Sinkronisasi terganggu");
+                    if (!backgroundPoll) {
+                        showDbError("Gagal memuat daftar prospek dari Supabase Cloud", ex);
+                    }
+                }
+            }
+        };
+        worker.execute();
+    }
+
+    private void restoreSelectionById(Long leadId) {
+        if (leadId == null || leadId <= 0) {
+            return;
+        }
+        List<Lead> rows = tableModel.getLeads();
+        for (int modelRow = 0; modelRow < rows.size(); modelRow++) {
+            if (rows.get(modelRow).getId() == leadId) {
+                int viewRow = leadTable.convertRowIndexToView(modelRow);
+                if (viewRow >= 0) {
+                    leadTable.setRowSelectionInterval(viewRow, viewRow);
+                }
+                break;
+            }
+        }
+    }
+
+    private void performLogout() {
+        stopTimers();
+        dispose();
+        if (onLogoutCallback != null) {
+            onLogoutCallback.run();
+        }
+    }
+
+    private void refreshKpiCards(List<Lead> allLeads) {
+        int total = allLeads.size();
+        int siteSurvey = 0;
+        int won = 0;
+        int overdue = 0;
+        LocalDate today = LocalDate.now();
+
+        for (Lead lead : allLeads) {
+            if (lead.getStatus() == LeadStatus.SITE_SURVEY) {
+                siteSurvey++;
+            } else if (lead.getStatus() == LeadStatus.WON) {
+                won++;
+            }
+            if (StatusCellRenderer.isFollowupDueOrOverdue(lead, today)) {
+                overdue++;
+            }
+        }
+
+        kpiTotalValue.setText(String.valueOf(total));
+        kpiSurveyValue.setText(String.valueOf(siteSurvey));
+        kpiWonValue.setText(String.valueOf(won));
+        kpiOverdueValue.setText(String.valueOf(overdue));
+    }
+
+    private void showDbError(String prefix, Throwable ex) {
+        Throwable cause = (ex instanceof ExecutionException && ex.getCause() != null) ? ex.getCause() : ex;
+        JOptionPane.showMessageDialog(
+                this,
+                prefix + ":\n" + cause.getMessage()
+                        + "\n\nPastikan koneksi internet aktif dan port Supabase (5432/6543) tidak diblokir firewall.",
+                "Kesalahan Basis Data",
+                JOptionPane.ERROR_MESSAGE
+        );
+    }
+
     private static String safeText(String value) {
         return (value == null || value.isBlank()) ? "-" : value.trim();
+    }
+
+    private record SyncResult(List<Lead> allLeads, List<Lead> visibleLeads) {
+    }
+
+    private record EditFormData(List<User> users, List<FollowupLog> logs) {
     }
 }
