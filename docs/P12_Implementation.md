@@ -40,7 +40,7 @@ Pada Versi 2.0 seluruh kebutuhan fungsional monotonik `SRS.TCRM.01-001` s.d. `SR
 
 ### 3.1 Penyiapan Kredensial (`config.properties`)
 1. Salin `config.example.properties` menjadi `config.properties` pada direktori aplikasi.
-2. Isi `DB_URL` Supabase (sertakan `?sslmode=require&prepareThreshold=0` bila memakai Pooler port `6543`), `DB_USER`, `DB_PASS`, serta `GEMINI_API_KEY` (opsional; tanpa API key, fitur AI otomatis beralih ke mode template/rekap manual yang aman).
+2. Isi `DB_URL` Supabase (sertakan `?sslmode=require&prepareThreshold=0` bila memakai Pooler port `6543`), `DB_USER`, `DB_PASS`, `GEMINI_API_KEY`, serta `GEMINI_MODEL=gemini-3.5-flash-lite` (opsional; tanpa API key, fitur AI otomatis beralih ke mode template/rekap manual yang aman).
 3. Pastikan berkas `config.properties` **tidak** dimasukkan ke repositori Git (sudah terdaftar di `.gitignore`).
 
 ### 3.2 Build Executable Fat JAR

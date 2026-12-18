@@ -18,7 +18,7 @@ import java.util.Properties;
 public class ConfigLoader {
 
     public static final Path DEFAULT_CONFIG_PATH = Paths.get("config.properties");
-    public static final String DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+    public static final String DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
     private final Path configFile;
     private final String dbUrl;

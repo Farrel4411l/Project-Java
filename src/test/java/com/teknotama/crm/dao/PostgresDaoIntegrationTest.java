@@ -193,11 +193,13 @@ class PostgresDaoIntegrationTest {
                 DB_USER=postgres.demo
                 DB_PASS=SuperSecretPass!
                 GEMINI_API_KEY=demo-key-123
-                GEMINI_MODEL=gemini-2.5-flash
+                GEMINI_MODEL=gemini-3.5-flash-lite
                 """, StandardCharsets.UTF_8);
         ConfigLoader validCfg = new ConfigLoader(validFile);
         assertTrue(validCfg.hasDatabaseConfig());
         assertEquals("demo-key-123", validCfg.getGeminiApiKey().orElseThrow());
+        assertEquals("gemini-3.5-flash-lite", validCfg.getGeminiModel());
+        assertEquals("gemini-3.5-flash-lite", exampleCfg.getGeminiModel());
         String masked = validCfg.getMaskedDbSummary();
         assertNotNull(masked);
         assertTrue(masked.contains("db.example.supabase.co"));

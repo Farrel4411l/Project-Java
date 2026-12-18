@@ -13,17 +13,17 @@ Pengujian otomatis dijalankan secara *offline* menggunakan **JUnit 5 (Jupiter 5.
 
 | Suite Pengujian | Jenis | Total Test | Lulus | Gagal | Error | Dilewati | Waktu (`clean test`) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `com.teknotama.crm.dao.PostgresDaoIntegrationTest` | Greybox (H2 PG Mode) | 5 | 5 | 0 | 0 | 0 | 1.246 s |
-| `com.teknotama.crm.service.ClosingEvaluatorTest` | Whitebox | 3 | 3 | 0 | 0 | 0 | 0.015 s |
-| `com.teknotama.crm.service.CsvExporterTest` | Whitebox | 3 | 3 | 0 | 0 | 0 | 0.029 s |
-| `com.teknotama.crm.service.GeminiAiServiceTest` | Whitebox + Mock HTTP | 3 | 3 | 0 | 0 | 0 | 0.480 s |
-| `com.teknotama.crm.service.LeadValidatorTest` | Whitebox | 13 | 13 | 0 | 0 | 0 | 0.124 s |
-| `com.teknotama.crm.service.PasswordHasherTest` | Whitebox | 2 | 2 | 0 | 0 | 0 | 0.251 s |
-| **TOTAL SUITE** | **Whitebox + Greybox** | **29** | **29** | **0** | **0** | **0** | **BUILD SUCCESS (7.929 s)** |
+| `com.teknotama.crm.dao.PostgresDaoIntegrationTest` | Greybox (H2 PG Mode) | 5 | 5 | 0 | 0 | 0 | 1.233 s |
+| `com.teknotama.crm.service.ClosingEvaluatorTest` | Whitebox | 3 | 3 | 0 | 0 | 0 | 0.011 s |
+| `com.teknotama.crm.service.CsvExporterTest` | Whitebox | 3 | 3 | 0 | 0 | 0 | 0.022 s |
+| `com.teknotama.crm.service.GeminiAiServiceTest` | Whitebox + Mock HTTP | 4 | 4 | 0 | 0 | 0 | 0.474 s |
+| `com.teknotama.crm.service.LeadValidatorTest` | Whitebox | 13 | 13 | 0 | 0 | 0 | 0.069 s |
+| `com.teknotama.crm.service.PasswordHasherTest` | Whitebox | 2 | 2 | 0 | 0 | 0 | 0.235 s |
+| **TOTAL SUITE** | **Whitebox + Greybox** | **30** | **30** | **0** | **0** | **0** | **BUILD SUCCESS (8.667 s)** |
 
 ---
 
-## 2. Rincian Pengujian Whitebox (JUnit 5 — 24 Test Case Lulus)
+## 2. Rincian Pengujian Whitebox (JUnit 5 — 25 Test Case Lulus)
 
 ### 2.1 `LeadValidatorTest` (13 Test Case — 13 Lulus)
 Menguji seluruh cabang logika aturan bisnis `BR-01` s.d. `BR-04` (`SRS.TCRM.01-006..008`, `011`, `012`) serta status tertutup `LeadStatus.isClosed()`:
@@ -58,11 +58,12 @@ Menguji `SRS.TCRM.01-024`:
 2. `exportEmptyListShouldStillWriteHeaderWithBom` — daftar kosong tetap menulis header 17 kolom ber-BOM.
 3. `escapeCsvShouldHandleNullAndPlainStrings` — menangani `null`, string biasa, koma, dan tanda kutip.
 
-### 2.5 `GeminiAiServiceTest` (3 Test Case — 3 Lulus)
+### 2.5 `GeminiAiServiceTest` (4 Test Case — 4 Lulus)
 Menguji AI #1 (`SRS.TCRM.01-020`), AI #2 (`SRS.TCRM.01-023`), `BR-06`, dan *graceful degradation* (`NFR.TCRM.01-003`) memakai server HTTP mock lokal:
 1. `generateFollowupDraftShouldParseMockGeminiResponseAndIncludeLogsInPrompt` — memverifikasi payload prompt memuat konteks `followup_logs` penulis Pengguna B serta parsing JSON Gemini (termasuk stripping code-fence) menjadi `FollowupSuggestion`.
-2. `generateFollowupDraftShouldGracefullyFallbackWhenApiKeyMissingOrHttpError` — memverifikasi tanpa `GEMINI_API_KEY` atau saat HTTP 429, sistem tetap menghasilkan ringkasan & template draf manual tanpa crash.
-3. `analyzeBlockersShouldParseClustersAndHandleEmptyOrServerFailure` — memverifikasi parsing klaster semantik + 3 rekomendasi aksi, penanganan daftar kendala kosong, serta fallback aman saat HTTP 500.
+2. `generateFollowupDraftShouldSkipGeminiThinkingPartAndUseFinalAnswerPart` — memverifikasi parser melewati bagian `"thought": true` pada model Gemini 3.x dan mengekstrak bagian jawaban JSON akhir.
+3. `generateFollowupDraftShouldGracefullyFallbackWhenApiKeyMissingOrHttpError` — memverifikasi tanpa `GEMINI_API_KEY` atau saat HTTP 429, sistem tetap menghasilkan ringkasan & template draf manual tanpa crash.
+4. `analyzeBlockersShouldParseClustersAndHandleEmptyOrServerFailure` — memverifikasi parsing klaster semantik + 3 rekomendasi aksi, penanganan daftar kendala kosong, serta fallback aman saat HTTP 500.
 
 ---
 
@@ -150,7 +151,7 @@ Silakan lingkari atau centang skor **1 (Sangat Tidak Setuju)** hingga **5 (Sanga
 
 | Item Verifikasi | Target | Hasil Pengecekan Lokal (`18 Des 2026`) |
 | :--- | :--- | :--- |
-| Artefak Fat JAR | `target/teknotama-crm.jar` | Terbentuk (`2.674.045` byte, build `18 Des 2026 10:44 WIB`) via `.\mvnw.cmd clean package` |
+| Artefak Fat JAR | `target/teknotama-crm.jar` | Terbentuk (`2.674.350` byte, build `18 Des 2026 11:10 WIB`) via `.\mvnw.cmd package` |
 | Manifest `Main-Class` | `com.teknotama.crm.App` | Terverifikasi di `META-INF/MANIFEST.MF` (`Build-Jdk-Spec: 23`, target release `17`) |
 | Layanan JDBC PostgreSQL | `org.postgresql.Driver` di `META-INF/services/java.sql.Driver` | Terverifikasi utuh bersama `ServicesResourceTransformer`, `gson:2.11.0`, dan `flatlaf:3.5.2` |
 | Resource Skema Cadangan | `/schema_postgres.sql` di dalam JAR | Tersalin dari `src/main/resources/schema_postgres.sql` |

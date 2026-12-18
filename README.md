@@ -31,7 +31,7 @@ Berkas `config.properties` **dikecualikan di `.gitignore`** agar kredensial Supa
    DB_USER=postgres.YOUR_PROJECT_REF
    DB_PASS=YOUR_SUPABASE_DB_PASSWORD
    GEMINI_API_KEY=YOUR_GEMINI_API_KEY
-   GEMINI_MODEL=gemini-2.5-flash
+   GEMINI_MODEL=gemini-3.5-flash-lite
    ```
    *(Catatan: parameter `prepareThreshold=0` memastikan kompatibilitas penuh dengan Supabase Transaction/Session Pooler PgBouncer; `GEMINI_API_KEY` bersifat opsional—jika dikosongkan, CRM tetap berjalan normal dalam mode template cadangan).*
 2. Saat pertama kali dijalankan terhadap basis data Supabase kosong, `DatabaseManager` otomatis mengeksekusi DDL `schema_postgres.sql` dan `PostgresUserDao` membuat 2 akun awal untuk demo multi-user:

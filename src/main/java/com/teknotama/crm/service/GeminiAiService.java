@@ -277,7 +277,28 @@ public class GeminiAiService {
         if (parts == null || parts.isEmpty()) {
             throw new IllegalStateException("Respons Gemini tidak memiliki parts teks.");
         }
-        return parts.get(0).getAsJsonObject().get("text").getAsString();
+        String fallbackText = null;
+        for (JsonElement el : parts) {
+            if (!el.isJsonObject()) {
+                continue;
+            }
+            JsonObject partObj = el.getAsJsonObject();
+            if (!partObj.has("text") || !partObj.get("text").isJsonPrimitive()) {
+                continue;
+            }
+            String text = partObj.get("text").getAsString();
+            boolean isThought = partObj.has("thought")
+                    && partObj.get("thought").isJsonPrimitive()
+                    && partObj.get("thought").getAsBoolean();
+            if (!isThought) {
+                return text;
+            }
+            fallbackText = text;
+        }
+        if (fallbackText != null) {
+            return fallbackText;
+        }
+        throw new IllegalStateException("Respons Gemini tidak memiliki bagian teks jawaban.");
     }
 
     private String buildFollowupPrompt(Lead lead, List<FollowupLog> logs) {

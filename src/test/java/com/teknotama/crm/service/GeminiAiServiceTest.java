@@ -108,6 +108,36 @@ class GeminiAiServiceTest {
     }
 
     @Test
+    void generateFollowupDraftShouldSkipGeminiThinkingPartAndUseFinalAnswerPart() throws IOException {
+        String geminiThinkingPayload = """
+                {
+                  "candidates": [
+                    {
+                      "content": {
+                        "parts": [
+                          {
+                            "thought": true,
+                            "text": "Menimbang konteks riwayat follow-up sebelum menyusun JSON..."
+                          },
+                          {
+                            "text": "{\\"executiveSummary\\":\\"Prospek siap ditindaklanjuti untuk konfirmasi termin.\\",\\"whatsappDraft\\":\\"Halo Ibu Rita, berikut konfirmasi jadwal.\\",\\"emailDraft\\":\\"Subjek: Jadwal Konfirmasi\\\\n\\\\nYth. Ibu Rita...\\"}"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """;
+        String endpoint = startMockGeminiServer(200, geminiThinkingPayload, null);
+        GeminiAiService service = new GeminiAiService("fake-test-key", endpoint, Duration.ofSeconds(5));
+        FollowupSuggestion suggestion = service.generateFollowupDraft(sampleLead("PT Adem Sari", ""), List.of());
+
+        assertTrue(suggestion.aiGenerated());
+        assertEquals("Prospek siap ditindaklanjuti untuk konfirmasi termin.", suggestion.executiveSummary());
+        assertTrue(suggestion.whatsappDraft().contains("Ibu Rita"));
+    }
+
+    @Test
     void generateFollowupDraftShouldGracefullyFallbackWhenApiKeyMissingOrHttpError() throws IOException {
         GeminiAiService unconfigured = new GeminiAiService("", "http://127.0.0.1:1/unused", Duration.ofSeconds(2));
         Lead lead = sampleLead("CV Nusantara", "Harga Penawaran Belum Cocok");
