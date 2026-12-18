@@ -23,7 +23,12 @@ dependency-reduced-pom.xml
 *.ear
 !.mvn/wrapper/maven-wrapper.jar
 
-# Local runtime SQLite database (keep data/schema.sql tracked!)
+# External secrets & local environment configuration (NEVER commit to public repo!)
+config.properties
+*.secret.properties
+.env
+
+# Local runtime SQLite database (keep data/schema_postgres.sql tracked!)
 data/*.db
 data/*.db-wal
 data/*.db-shm
@@ -36,7 +41,9 @@ scripts/
 __pycache__/
 *.pyc
 
-# OS files
+# Word temporary lock files & OS files
+~$*.docx
+~$*.doc
 .DS_Store
 Thumbs.db
 desktop.ini

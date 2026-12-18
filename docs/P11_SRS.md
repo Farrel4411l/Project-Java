@@ -1,211 +1,181 @@
-# Software Requirements Specification (SRS) — Teknotama B2B CRM (TCRM)
+# Software Requirements Specification (SRS) — Version 2.0
 
 **Aplikasi:** Aplikasi Pencatatan Prospek B2B & Jadwal Follow-Up Proyek IT PT Teknotama Prakarsa Mulia (`TCRM`)  
-**Versi:** Version 1.1 approved  
-**Disusun oleh:** Muhammad Farrel Haidar (NIM: 54240178) — Program Studi S1 Teknik Informatika, IBIKKG  
+**Versi:** Version 2.0 approved  
+**Disusun oleh:** Muhammad Farrel Haidar (NIM: 54240178) — S1 Teknik Informatika, IBIKKG  
 **Dosen Pengampu:** Ir. Muhammad Ihsan Fawzi, S.Kom., M.Kom.  
-**Tanggal:** 6 Desember 2026  
+**Mitra / Kelompok Pengguna:** Tim Marketing PT Teknotama Prakarsa Mulia (Pengguna A: Pak Bram Bravo & Pengguna B: Tim Marketing)  
+**Basis Data & Layanan AI:** Supabase PostgreSQL Cloud (JDBC SSL — 3 Tabel 3NF) & Google Gemini API (HTTPS 443 — Pola 1)  
+**Repository Target:** https://github.com/Farrel4411l/Project-Java.git  
+**Tanggal:** 18 Desember 2026
 
 ---
 
 ## Revision History
 | Name | Date | Reason For Changes | Version |
 | :--- | :--- | :--- | :--- |
-| Muhammad Farrel Haidar | 29 Nov 2026 | Penyusunan draf awal spesifikasi kebutuhan perangkat lunak berdasarkan rancangan P9 | 0.1 |
-| Muhammad Farrel Haidar | 2 Des 2026 | Pembaruan kebutuhan berdasarkan hasil wawancara tatap muka dengan Pak Bram Bravo (1 Des 2026) | 0.9 |
-| Muhammad Farrel Haidar | 4 Des 2026 | Penyelarasan penuh dengan template SRS IEEE/Wiegers dan keterlacakan kode URS (`UR.TCRM.01-001` s.d. `010`) | 1.0 approved |
-| Muhammad Farrel Haidar | 6 Des 2026 | Penyeragaman kode kebutuhan SRS menjadi `SRS.TCRM.01-001` s.d. `SRS.TCRM.01-021` dan pembaruan Bagian 1.5 References agar merujuk langsung ke kode `UR.TCRM` dan `NFR.TCRM` pada `P10_URS` | 1.1 approved |
+| Muhammad Farrel Haidar | 29 Nov 2026 | Penyusunan draf awal spesifikasi kebutuhan berdasarkan rancangan P9 | 0.1 |
+| Muhammad Farrel Haidar | 2 Des 2026 | Pembaruan kebutuhan hasil wawancara Pak Bram Bravo (1 Des 2026) | 0.9 |
+| Muhammad Farrel Haidar | 6 Des 2026 | Penyeragaman kode `SRS.TCRM.01-001..021`, peran Marketing, dan 1.5 References | 1.1 approved |
+| Muhammad Farrel Haidar | 17 Des 2026 | Penambahan diagram visual UML/ERD dan perluasan OS Linux (Ubuntu) | 1.2 approved |
+| Muhammad Farrel Haidar | 18 Des 2026 | **Upgrade v2.0:** Migrasi ke Supabase PostgreSQL (multi-user sinkron Pengguna A <-> B, ERD 3 tabel), pengurutan kode & prioritas monotonik (Tinggi -> Sedang -> Rendah: `SRS-001..024`), serta integrasi 2 fitur Gemini AI (Follow-Up Assistant & Blocker Insight) | **2.0 approved** |
 
 ---
 
 ## 1. Introduction
 
 ### 1.1 Purpose
-Dokumen *Software Requirements Specification* (SRS) versi 1.1 ini mendefinisikan secara rinci seluruh kebutuhan fungsional, antarmuka eksternal, dan kebutuhan non-fungsional untuk produk perangkat lunak desktop *"Aplikasi Pencatatan Prospek B2B & Jadwal Follow-Up Proyek IT PT Teknotama Prakarsa Mulia"* (kode singkat: `TCRM`). Dokumen ini mencakup keseluruhan subsistem aplikasi desktop *offline-first* berbasis Java Swing dan SQLite yang dikembangkan untuk pengguna tunggal (**Pak Bram Bravo — Marketing PT Teknotama Prakarsa Mulia**) sebagai bagian dari Proyek Besar Pemrograman Java (Pertemuan 9 s.d. 15).
+Dokumen *Software Requirements Specification* (SRS) versi 2.0 ini mendefinisikan secara rinci seluruh kebutuhan fungsional, antarmuka eksternal, model analisis visual, aturan bisnis, dan kebutuhan non-fungsional untuk aplikasi desktop Teknotama B2B CRM (`TCRM`) yang terhubung ke basis data online **Supabase PostgreSQL** untuk sinkronisasi multi-user (Pengguna A dan Pengguna B) serta terintegrasi dengan **Google Gemini API** untuk dua fitur bantu kecerdasan buatan.
 
-### 1.2 Document Conventions
-- **Penamaan Kode Kebutuhan:** Setiap kebutuhan fungsional rinci meneruskan format penamaan dari `P10_URS` dengan pola `SRS.TCRM.01-001` hingga `SRS.TCRM.01-021` (`SRS` = Software Requirements Specification, `TCRM` = Teknotama CRM, `01` = Marketing selaku pengguna tunggal, `001`–`021` = nomor urut kebutuhan fungsional). Setiap butir `SRS.TCRM` dipetakan langsung ke kode acuan pada `P10_URS` (`UR.TCRM.01-001` s.d. `UR.TCRM.01-010`) serta sumber wawancara (`INT.01-001` s.d. `INT.01-010`). Kebutuhan non-fungsional meneruskan kode `NFR.TCRM.01-001` s.d. `NFR.TCRM.01-004`.
-- **Pewarisan Prioritas:** Prioritas fitur (*High*, *Medium*, *Low*) beserta skala penilaian relatif 1–9 (*Benefit, Penalty, Cost, Risk*) pada tingkat *System Feature* secara bawaan diwarisi oleh seluruh kode `SRS.TCRM` di bawahnya, kecuali dinyatakan lain.
-- **Konvensi Penulisan Teknis:** Nama kelas Java, berkas, kolom basis data, dan nilai status tetap (seperti `MainFrame`, `data/teknotama_crm.db`, `New Lead`) ditulis tegas sesuai penamaan aktual pada implementasi agar tidak menimbulkan ambiguitas antara SRS, SDD, dan kode sumber.
-- **Penanda TBD:** Label `TBD` (*To Be Determined*) digunakan secara eksplisit untuk informasi yang masih menunggu konfirmasi atau eksekusi fisik (dirangkum pada Appendix C).
+### 1.2 Document Conventions & Monotonic Priority Rule
+- **Penamaan Kode Berantai:** Setiap butir meneruskan kode `P10_URS` v2.0 dengan pola `SRS.TCRM.01-001` hingga `SRS.TCRM.01-024`. Kebutuhan non-fungsional menggunakan `NFR.TCRM.01-001` s.d. `NFR.TCRM.01-004`.
+- **Aturan Prioritas Monotonik (Kecil = Lebih Penting):** Seluruh kode URS dan SRS diurutkan ketat berdasarkan prioritas: **Tinggi** (`UR-001..005` / `SRS-001..014`), **Sedang** (`UR-006..008` / `SRS-015..020`), dan **Rendah** (`UR-009..010` / `SRS-021..024`).
+- **Pewarisan Prioritas & Penanda TBD:** Prioritas pada tingkat *System Feature* diwarisi penuh oleh butir `SRS.TCRM` di bawahnya; item tertunda dirangkum pada Appendix C.
 
 ### 1.3 Intended Audience and Reading Suggestions
-- **Dosen Pengampu (Ir. Muhammad Ihsan Fawzi, S.Kom., M.Kom.):** Disarankan membaca Bagian 1 (*Scope & References*), Bagian 2 (*Constraints*), Bagian 4 (*System Features & traceability ke URS*), serta Bagian 5.
-- **Pengembang Perangkat Lunak (Mahasiswa):** Disarankan membaca seluruh dokumen secara berurutan, dengan fokus utama pada Bagian 3, Bagian 4 (`SRS.TCRM.01-001` s.d. `SRS.TCRM.01-021`), Bagian 5.5 (*Business Rules*), dan Appendix B sebagai acuan langsung penyusunan SDD dan kode Java.
-- **Pengguna Akhir / Mitra (Pak Bram Bravo — Marketing PT Teknotama Prakarsa Mulia):** Disarankan fokus pada Bagian 1.4, Bagian 2.2, Bagian 3.1, dan Bagian 4.
-- **Penguji / QA (Pertemuan 13):** Disarankan fokus pada Bagian 4, Bagian 5 (*Nonfunctional Requirements & Business Rules*), serta Appendix C sebagai dasar uji Whitebox, Greybox, Blackbox, dan UAT.
+- **Dosen Pengampu (Ir. Muhammad Ihsan Fawzi, S.Kom., M.Kom.):** Bagian 1.5 (matriks prioritas monotonik), Bagian 2.1 (Arsitektur v2.0), Bagian 4 (`SRS-001..024`), Bagian 5.5 (`BR-01..06`), dan Appendix B (Diagram UML & ERD 3-tabel).
+- **Pengembang & QA (Mahasiswa):** Bagian 3, 4, 5, dan Appendix B sebagai kontrak tunggal implementasi Java 17 + Supabase PostgreSQL + `GeminiAiService` serta pengujian JUnit 5.
+- **Mitra Pengguna (Pak Bram Bravo & Tim Marketing):** Bagian 1.4, 2.2, 3.1, dan 4.
 
 ### 1.4 Product Scope
-Aplikasi Teknotama B2B CRM (`TCRM`) adalah aplikasi desktop lintas platform (Windows dan macOS) yang dirancang untuk menggantikan pencatatan manual prospek B2B di Notes HP dan percakapan WhatsApp pada PT Teknotama Prakarsa Mulia (perusahaan virtual di bidang infrastruktur jaringan internet, instalasi hotspot/Wi-Fi, dan CCTV).
+`TCRM` v2.0 adalah aplikasi desktop Java Swing lintas OS (**Windows**, **Linux/Ubuntu**, **macOS**) yang terhubung ke basis data relasional cloud **Supabase PostgreSQL** agar Pengguna A dan Pengguna B di PT Teknotama Prakarsa Mulia selalu berbagi data prospek B2B, jadwal *follow-up*, kendala kunjungan, dan riwayat interaksi yang sama secara tersinkronisasi. Dua fitur Gemini AI ditambahkan secara terukur — **AI Follow-Up Assistant** (Prioritas Sedang) dan **AI Blocker & Closing Insight** (Prioritas Rendah) — dengan prinsip *human-in-the-loop* dan *graceful degradation*, sementara *web scraping*, *auto-blasting*, *mobile app*, dan unggah media biner tetap di luar lingkup.
 
-Berdasarkan hasil wawancara tatap muka pada 1 Desember 2026, PT Teknotama saat ini memperoleh prospek dari referensi mulut ke mulut dengan rata-rata **5–6 klien deal per 2–3 bulan (±2–3 klien/bulan)**, namun mengalami kehilangan prospek potensial (*loss*) mencapai **20–30 prospek per semester (±4–5 prospek/bulan)** akibat riwayat *follow-up* tidak tercatat rapi, tidak adanya dokumentasi kendala tiap kunjungan, serta tertundanya pelacakan status dokumentasi penagihan.
-
-**Batasan tegas (di luar lingkup):** `TCRM` tidak mencakup fitur login multi-user berbasis web/mobile, modul digital marketing/AI prospecting, AI auto-email/WhatsApp otomatis, unggah file foto/video ke server cloud, maupun generator laporan PPT/PDF manajemen eksternal.
-
-### 1.5 References
-#### Tabel 1.5.1 Acuan Kode Kebutuhan dari P10_URS
-| Kode URS | Deskripsi Kebutuhan pada P10_URS | Sumber Asal (P10_URS) |
-| :--- | :--- | :--- |
-| `UR.TCRM.01-001` | Marketing dapat melihat seluruh daftar prospek B2B dalam satu tabel terpusat yang terurut otomatis berdasarkan jadwal follow-up terdekat dan input terbaru di bagian atas. | `INT.01-003`, `INT.01-007`, `INT.01-010`, `OBS.01-001` |
-| `UR.TCRM.01-002` | Marketing dapat melakukan CRUD (tambah, lihat, ubah, dan hapus dengan konfirmasi eksplisit) data prospek B2B dengan validasi input ketat. | `INT.01-001`, `INT.01-004`, `INT.01-008`, `DOK.01-001`, `DOK.01-002` |
-| `UR.TCRM.01-003` | Marketing dapat memperbarui dan memantau status tahapan setiap prospek secara terstruktur ala papan kerja Trello/Redmine (`New Lead` s.d. `Won`/`Lost`). | `INT.01-007`, `INT.01-009`, `DOK.01-002` |
-| `UR.TCRM.01-004` | Marketing membutuhkan pencatatan riwayat komunikasi/follow-up bertanggal beserta panel pratinjau cepat agar tidak mengulang pertanyaan ke klien. | `INT.01-002`, `INT.01-007`, `INT.01-010` |
-| `UR.TCRM.01-005` | Marketing dapat mencatat alasan kendala pada setiap kunjungan atau tahapan untuk prospek yang tertunda (stuck) maupun gagal closing (loss). | `INT.01-006`, `INT.01-009`, `INT.01-010` |
-| `UR.TCRM.01-006` | Marketing membutuhkan pencatatan status administratif kelengkapan dokumentasi pekerjaan lapangan untuk penagihan (invoicing). | `INT.01-007`, `INT.01-008`, `OBS.01-002` |
-| `UR.TCRM.01-007` | Marketing dapat mencari prospek berdasarkan kata kunci (perusahaan, PIC, lokasi/site) dan menyaring berdasarkan status tahapan pipeline. | `INT.01-008`, `INT.01-009`, `DOK.01-002` |
-| `UR.TCRM.01-008` | Marketing membutuhkan ringkasan KPI cepat dilengkapi pembedaan warna status dan sorotan merah jadwal follow-up jatuh tempo/terlewat. | `INT.01-005`, `INT.01-006`, `INT.01-007`, `OBS.01-001` |
-| `UR.TCRM.01-009` | Marketing membutuhkan ringkasan evaluasi closing bulanan/tahunan (`Won`, `Lost`, *closing rate*, status dokumentasi, rekap kendala) serta pengurutan kolom tabel. | `INT.01-005`, `INT.01-006`, `INT.01-009`, `INT.01-010` |
-| `UR.TCRM.01-010` | Marketing dapat mengekspor daftar prospek ke berkas CSV (UTF-8 BOM) agar langsung rapi dibuka di Microsoft Excel. | `INT.01-009` |
-| `NFR.TCRM.01-001` | Portabilitas lintas platform Windows & macOS menggunakan Java 17+ Swing Layout Manager dan jalur SQLite relatif (`data/teknotama_crm.db`). | `DOK.01-002` |
-| `NFR.TCRM.01-002` | Operasi mandiri secara offline melalui satu berkas executable JAR (`teknotama-crm.jar`) tanpa server atau DBMS terpisah. | `DOK.01-002` |
-| `NFR.TCRM.01-003` | Kinerja respons pemuatan, penyimpanan, pencarian, dan penyaringan data lokal di bawah 1 detik. | `DOK.01-002` |
-| `NFR.TCRM.01-004` | Keamanan dan integritas basis data menggunakan `PreparedStatement`, inisialisasi otomatis `data/schema.sql`, serta validasi input. | `DOK.01-002` |
+### 1.5 References (Traceability Langsung ke `P10_URS` v2.0 — Monotonik)
+| Kode URS | Prioritas | Ringkasan Kebutuhan (`P10_URS` v2.0) | Kode SRS Turunan |
+| :--- | :---: | :--- | :--- |
+| `UR.TCRM.01-001` | Tinggi | Login multi-user (Pengguna A & B), sinkronisasi online Supabase PostgreSQL, dan daftar prospek terurut prioritas. | `SRS.TCRM.01-001..004` |
+| `UR.TCRM.01-002` | Tinggi | CRUD prospek B2B (beserta `assigned_to` & `updated_by`), validasi ketat, dan konfirmasi hapus eksplisit. | `SRS.TCRM.01-005..010` |
+| `UR.TCRM.01-003` | Tinggi | Pelacakan 6 status pipeline ala Trello/Redmine & aturan tanggal *follow-up* aktif/tertutup. | `SRS.TCRM.01-011..012` |
+| `UR.TCRM.01-004` | Tinggi | Riwayat log komunikasi bertanggal per pengguna (`followup_logs` + `author_id`) & panel pratinjau cepat. | `SRS.TCRM.01-013` |
+| `UR.TCRM.01-005` | Tinggi | Pencatatan khusus alasan kendala kunjungan/tahapan (`blocker_reason`) untuk prospek *stuck*/*loss*. | `SRS.TCRM.01-014` |
+| `UR.TCRM.01-006` | Sedang | Pencatatan 4 status administratif kelengkapan dokumentasi pekerjaan lapangan untuk penagihan. | `SRS.TCRM.01-015` |
+| `UR.TCRM.01-007` | Sedang | Pencarian *real-time* *case-insensitive* (Perusahaan/PIC/Lokasi) & filter status pipeline. | `SRS.TCRM.01-016..017` |
+| `UR.TCRM.01-008` | Sedang | 4 Kartu KPI, warna status, sorotan jatuh tempo & AI #1 Follow-Up Assistant (Handover + Draf WA/Email). | `SRS.TCRM.01-018..020` |
+| `UR.TCRM.01-009` | Rendah | Sorting kolom tabel, Evaluasi Closing deterministik bulanan/tahunan & AI #2 Blocker & Closing Insight. | `SRS.TCRM.01-021..023` |
+| `UR.TCRM.01-010` | Rendah | Ekspor daftar prospek ke berkas CSV berawalan UTF-8 BOM siap buka di Microsoft Excel. | `SRS.TCRM.01-024` |
+| `NFR.TCRM.01-001` | Tinggi | Keamanan JDBC SSL, `PreparedStatement`, *password hash*, dan `config.properties` di luar Git. | Bagian 5.3 |
+| `NFR.TCRM.01-002` | Tinggi | Portabilitas Windows, Linux/Ubuntu, macOS via Java 17 Swing Layout Manager & fat JAR. | Bagian 2.4, 2.5, 5.4 |
+| `NFR.TCRM.01-003` | Sedang | Kinerja sinkronisasi cloud < 2 detik & *Graceful Degradation* saat Gemini API tidak tersedia. | Bagian 5.1, 5.4 |
+| `NFR.TCRM.01-004` | Rendah | Keterujian 4-tier (antarmuka DAO terpisah) untuk JUnit 5 independen. | Bagian 5.4 |
 
 ---
 
 ## 2. Overall Description
 
 ### 2.1 Product Perspective
-`TCRM` merupakan perangkat lunak desktop mandiri (*self-contained*, *offline-first*) yang dibangun dengan Java:
-`Pengguna Tunggal: Pak Bram Bravo (Windows / macOS)` -> `Antarmuka Grafis (Java Swing / FlatLaf)` -> `Lapisan Presentasi (MainFrame, LeadFormDialog, ClosingEvaluationDialog)` -> `Lapisan Layanan Bisnis (LeadValidator, ClosingEvaluator, CsvExporter)` -> `Lapisan Akses Data & Konfigurasi (SqliteLeadDao, DatabaseManager)` -> `Basis Data Lokal: data/teknotama_crm.db (Inisialisasi via data/schema.sql)`.
+`TCRM` v2.0 menerapkan pola **Client-Cloud Thin-Integration (Pola 1)**: aplikasi desktop Java 17+ (`target/teknotama-crm.jar`) yang dijalankan pada laptop Pengguna A dan Pengguna B terhubung langsung ke satu basis data relasional **Supabase PostgreSQL** melalui JDBC SSL, dan memanggil layanan **Google Gemini API** melalui `java.net.http.HttpClient` (HTTPS port 443) hanya ketika pengguna menekan tombol fitur AI.
 
 ### 2.2 Product Functions
-1. Menampilkan seluruh daftar prospek B2B terurut prioritas (`UR.TCRM.01-001`).
-2. Mencatat, mengubah, dan menghapus (dengan konfirmasi eksplisit) data prospek B2B dengan validasi ketat (`UR.TCRM.01-002`).
-3. Memantau 6 tahapan pipeline standar: `New Lead`, `Contacted`, `Site Survey`, `Quotation`, `Won`, `Lost` (`UR.TCRM.01-003`).
-4. Mencatat riwayat komunikasi bertanggal, alasan kendala kunjungan/closing, serta status dokumentasi penagihan (`UR.TCRM.01-004`, `005`, `006`).
-5. Pencarian real-time, filter status, dan pengurutan klik kepala kolom (`UR.TCRM.01-007`, `009`).
-6. Empat kartu KPI, pewarnaan status, sorotan merah jatuh tempo, panel pratinjau detail, dialog evaluasi closing bulanan/tahunan, dan ekspor CSV UTF-8 BOM (`UR.TCRM.01-008`, `009`, `010`).
+- **Prioritas Tinggi (Inti Operasional & Sync):** Login multi-user, sinkronisasi online Supabase PostgreSQL (auto-refresh 30 detik + tombol Sinkronkan), tabel prioritas, CRUD tervalidasi dengan jejak `assigned_to`/`updated_by`, 6 status pipeline, tabel riwayat `followup_logs` lintas pengguna, dan pencatatan `blocker_reason`.
+- **Prioritas Sedang (Produktivitas & Handover):** Pelacakan status dokumentasi penagihan, pencarian *real-time* (PostgreSQL `ILIKE`) & filter status, 4 kartu KPI + sorotan merah jatuh tempo, serta **AI #1 Follow-Up Assistant** (ringkasan handover 2 kalimat + draf pesan WA/Email siap salin).
+- **Prioritas Rendah (Analitik Periodik & Pelaporan):** Sorting kolom tabel, Evaluasi Closing deterministik bulanan/tahunan (`BR-05`), **AI #2 Blocker & Closing Insight** (klaster semantik kendala + 3 rekomendasi aksi), dan ekspor CSV UTF-8 BOM.
 
 ### 2.3 User Classes and Characteristics
-- **Pengguna Tunggal:** Marketing PT Teknotama Prakarsa Mulia (Pak Bram Bravo, Kode Aktor: `01`), akses penuh lokal tanpa login.
+Sistem melayani kelas pengguna kolaboratif **Tim Marketing PT Teknotama Prakarsa Mulia** (Kode Aktor: `01`) yang terdiri dari dua atau lebih akun paralel — **Pengguna A** (Pak Bram Bravo) dan **Pengguna B** (Anggota Tim Marketing) — masing-masing masuk menggunakan kredensial unik di tabel `users`. Seluruh anggota tim memiliki hak baca/tulis bersama terhadap prospek agar serah terima (*handover*) antaranggota berjalan mulus dengan jejak audit `author_id` dan `updated_by`.
 
-### 2.4 Operating Environment
-- Perangkat keras x86_64 atau ARM64 (Apple Silicon), RAM minimal 4 GB, layar minimal 1280x720 px, OS Windows 10/11 (64-bit) & macOS, JRE/JDK 17+.
-
-### 2.5 Design and Implementation Constraints
-- Wajib Java 17+ Swing dengan Layout Manager (`BorderLayout`, `GridBagLayout`, `GridLayout`, `FlowLayout`, `BoxLayout`, `JSplitPane`); dilarang `setLayout(null)`.
-- Wajib jalur database relatif `data/teknotama_crm.db` via `java.nio.file.Paths`.
-- Build Maven + Maven Wrapper (`mvnw` / `mvnw.cmd`) menghasilkan `target/teknotama-crm.jar`.
-- Seluruh operasi SQL menggunakan `PreparedStatement`.
-
-### 2.6 User Documentation
-- `README.md`, Panduan Singkat Pengguna (`P12_Implementation`), serta Lembar UAT & SUS (`P13_Testing_Report`).
-
-### 2.7 Assumptions and Dependencies
-- Library: `org.xerial:sqlite-jdbc:3.46.1.3`, `com.formdev:flatlaf:3.5.2`, `org.junit.jupiter:junit-jupiter:5.10.3`.
+### 2.4 Operating Environment & 2.5 Design Constraints
+- Perangkat keras `x86_64`/`ARM64`, RAM min. 4 GB, layar min. 1280 x 720 px, koneksi internet.
+- OS: Microsoft **Windows 10/11 (64-bit)**, **Linux / Ubuntu (`x86_64`/`ARM64`)**, dan **Apple macOS (Intel/Apple Silicon)**, JVM Java 17+.
+- **Zero `setLayout(null)` & Non-Blocking EDT:** Seluruh tampilan Swing memakai Layout Manager; seluruh panggilan jaringan (Supabase JDBC & Gemini HTTP) wajib berjalan di luar *Event Dispatch Thread* via `SwingWorker`.
+- **Keamanan Kredensial & Fat JAR:** Kredensial DB Supabase dan `GEMINI_API_KEY` dimuat dari `config.properties` (dikecualikan `.gitignore`; menyediakan `config.example.properties` di repo), dipaketkan menjadi satu `target/teknotama-crm.jar`.
 
 ---
 
 ## 3. External Interface Requirements
 
 ### 3.1 User Interfaces
-- `MainFrame` (`BorderLayout` + `JSplitPane`): `NORTH` memuat judul, 4 kartu KPI, toolbar (`Cari...`, `Semua Status`, `+ Tambah Prospek`, `Ubah`, `Hapus`, `Evaluasi Closing`, `Ekspor CSV`, `Reset`); `CENTER` memuat `JTable` dan panel pratinjau detail; `SOUTH` memuat status bar.
-- `LeadFormDialog` (`GridBagLayout`): mode Tambah dan Ubah, tanda `*`, tombol `+ Catat Log Follow-Up Hari Ini`, `Batal`, `Simpan`.
-- `ClosingEvaluationDialog`: filter periode Bulanan/Tahunan, ringkasan `Won`, `Lost`, `Closing Rate (%)`, daftar proyek `Won` menunggu dokumentasi, dan rekap kendala.
+1. `LoginDialog`: Autentikasi Pengguna A/B (`username` + `password` ter-hash PBKDF2).
+2. `MainFrame`: Header sesi aktif, tombol `Sinkronkan` & `Logout`, 4 kartu KPI, toolbar aksi termasuk tombol `Bantu Follow-Up (AI)`, `JTable` 11 kolom, `JSplitPane` panel detail + timeline `followup_logs` beridentitas pencatat.
+3. `LeadFormDialog`: Berbasis `GridBagLayout`, dropdown `assigned_to`, input kendala & `doc_status`, serta tombol `+ Catat Log Follow-Up Hari Ini`.
+4. `AiAssistantDialog`: Menampilkan ringkasan handover 2 kalimat & tab draf WhatsApp/Email siap salin.
+5. `ClosingEvaluationDialog`: Metrik deterministik (`BR-05`) + panel tab `AI Blocker & Closing Insight`.
 
-### 3.2 Hardware Interfaces
-Keyboard, tetikus/trackpad, layar min. 1280x720 px, media penyimpanan lokal.
-
-### 3.3 Software Interfaces
-| Komponen / Library | Versi / Lokasi | Peran & Pertukaran Data |
+### 3.3 Software Interfaces & 3.4 Communications Interfaces
+| Komponen / Layanan | Versi / Protokol | Peran & Pertukaran Data |
 | :--- | :--- | :--- |
-| SQLite Embedded Engine via `xerial/sqlite-jdbc` | `3.46.1.3` (`data/teknotama_crm.db`) | Menyimpan/membaca tabel `leads` lokal via `PreparedStatement`; auto-init dari `data/schema.sql` (fallback `/schema.sql`). |
-| FormDev FlatLaf | `3.5.2` | Tema `FlatLightLaf` seragam Windows & macOS (fallback Nimbus). |
-| Java Standard Library (`java.nio.file`) | Java SE 17 | Resolusi jalur relatif & penulisan berkas CSV UTF-8 BOM. |
-| Microsoft Excel / LibreOffice Calc | Eksternal | Membuka berkas `.csv` UTF-8 BOM RFC 4180 hasil ekspor `CsvExporter`. |
-
-### 3.4 Communications Interfaces
-Beroperasi 100% offline tanpa antarmuka jaringan, SMTP, WhatsApp API, atau cloud sync.
+| Supabase PostgreSQL Cloud | PostgreSQL 15+ / JDBC `42.7.4` (`sslmode=require`) | Penyimpanan relasional 3 tabel (`users`, `leads`, `followup_logs`) terpusat untuk sinkronisasi Pengguna A dan B (port 5432 Direct / 6543 Pooler). |
+| Google Gemini API | REST JSON via HTTPS port 443 (`java.net.http.HttpClient`) | Prompt konteks terstruktur lead/logs (AI #1) atau `blocker_reason` (AI #2) dengan timeout 15 detik. |
+| FormDev FlatLaf & Gson | FlatLaf `3.5.2` & Gson `2.11.0` | Tema UI lintas OS (fallback Nimbus) & serialisasi/deserialisasi aman payload JSON Gemini API. |
+| Microsoft Excel / Calc | Berkas `.csv` UTF-8 BOM | Membaca berkas ekspor 17 kolom berstandar RFC 4180 hasil `CsvExporter`. |
 
 ---
 
-## 4. System Features
+## 4. System Features (Urutan Prioritas Monotonik: Tinggi -> Sedang -> Rendah)
 
-### 4.1 Tampilan Daftar Prospek B2B Terurut Prioritas (`UR.TCRM.01-001`)
-- **Prioritas:** High (`Benefit: 9, Penalty: 9, Cost: 3, Risk: 2`).
-- `SRS.TCRM.01-001`: Inisialisasi direktori `data/` dan database SQLite `data/teknotama_crm.db` otomatis dari `data/schema.sql` (fallback `/schema.sql`).
-- `SRS.TCRM.01-002`: Memuat seluruh entri `leads` pada `JTable` dengan kolom minimal `ID`, `Perusahaan`, `Nama PIC`, `Kontak (WA/Email)`, `Lokasi`, `Kategori Layanan`, `Status`, `Jadwal Follow-Up`, dan `Status Dokumentasi`.
-- `SRS.TCRM.01-003`: Mengurutkan prospek aktif bertanggal follow-up terdekat/lewat paling atas, diikuti prospek aktif tanpa tanggal, lalu `Won`/`Lost` berdasarkan `updated_at` terbaru.
+### 4.1 Autentikasi Multi-User, Sinkronisasi Supabase & Daftar Prospek Prioritas [PRIORITAS: TINGGI]
+Memenuhi `UR.TCRM.01-001` (`Benefit: 9, Penalty: 9, Cost: 4, Risk: 3`):
+- `SRS.TCRM.01-001`: Membaca konfigurasi dari `config.properties`, terhubung ke Supabase PostgreSQL melalui JDBC SSL, dan memastikan skema 3 tabel (`users`, `leads`, `followup_logs`) siap secara idempoten.
+- `SRS.TCRM.01-002`: `LoginDialog` memverifikasi *username* dan *password* ter-hash terhadap tabel `users` serta menyimpan sesi pengguna aktif (Pengguna A atau B).
+- `SRS.TCRM.01-003`: Memuat seluruh entri `leads` (termasuk nama pemilik `assigned_to` & pengubah terakhir `updated_by` via `JOIN users`) ke `JTable`, mendukung sinkronisasi manual tombol `Sinkronkan` dan *auto-refresh polling* setiap 30 detik.
+- `SRS.TCRM.01-004`: Mengurutkan prospek aktif bertanggal *follow-up* terdekat/lewat paling atas -> aktif tanpa tanggal -> `Won`/`Lost` berdasarkan `updated_at` terbaru.
 
-### 4.2 Pengelolaan Data Prospek B2B dengan Validasi Ketat (`UR.TCRM.01-002`)
-- **Prioritas:** High (`Benefit: 9, Penalty: 9, Cost: 4, Risk: 3`).
-- `SRS.TCRM.01-004`: Dialog modal mencatat & mengubah 12 bidang input prospek (`Nama Perusahaan`, `Nama PIC`, `Email`, `No. WhatsApp`, `Lokasi`, `Kategori Layanan`, `Status Pipeline`, `Tanggal Follow-Up`, `Ringkasan BOQ`, `Kendala Kunjungan/Closing`, `Status Dokumentasi Penagihan`, `Catatan Riwayat Follow-Up`).
-- `SRS.TCRM.01-005`: Menolak penyimpanan jika Nama Perusahaan kosong/spasi saja dengan pesan menyebut `Nama Perusahaan`.
-- `SRS.TCRM.01-006`: Mewajibkan minimal satu kontak (Email valid `nama@domain.tld` atau WhatsApp angka awalan `+`/`08`/`62` panjang 10–15 digit).
-- `SRS.TCRM.01-007`: Memvalidasi Kategori Layanan dari 6 kategori standar Teknotama dan Status Pipeline dari 6 tahapan standar.
-- `SRS.TCRM.01-008`: Memperbarui kolom `updated_at` setiap kali data diubah.
-- `SRS.TCRM.01-009`: Dialog konfirmasi eksplisit menyebut nama perusahaan sebelum menghapus tepat satu baris berdasarkan ID.
+### 4.2 Manajemen Data Prospek B2B dengan Validasi Ketat (CRUD Multi-User) [PRIORITAS: TINGGI]
+Memenuhi `UR.TCRM.01-002` (`Benefit: 9, Penalty: 9, Cost: 4, Risk: 3`):
+- `SRS.TCRM.01-005`: `LeadFormDialog` (`GridBagLayout`) mencatat & mengubah atribut lengkap termasuk dropdown penanggung jawab (`assigned_to`).
+- `SRS.TCRM.01-006`: Menolak penyimpanan apabila *Nama Perusahaan* kosong/spasi saja.
+- `SRS.TCRM.01-007`: Mewajibkan minimal satu kontak (Email valid `nama@domain.tld` atau WhatsApp awalan `+`, `08`, `62` panjang 10–15 digit).
+- `SRS.TCRM.01-008`: Memvalidasi 6 kategori layanan standar Teknotama & 6 tahapan pipeline.
+- `SRS.TCRM.01-009`: Memperbarui kolom `updated_at` dan `updated_by` (ID pengguna sesi aktif) secara otomatis setiap perubahan disimpan.
+- `SRS.TCRM.01-010`: Dialog konfirmasi eksplisit menyebut nama perusahaan sebelum menghapus satu prospek berdasarkan ID (menghapus log terkait via `ON DELETE CASCADE`).
 
-### 4.3 Pelacakan Tahapan Pipeline & Jadwal Follow-Up (`UR.TCRM.01-003`, `UR.TCRM.01-008`)
-- **Prioritas:** High (`Benefit: 9, Penalty: 8, Cost: 3, Risk: 2`).
-- `SRS.TCRM.01-010`: Mendukung 6 status pipeline: `New Lead`, `Contacted`, `Site Survey`, `Quotation`, `Won`, `Lost`.
-- `SRS.TCRM.01-011`: Mewajibkan Tanggal Follow-Up `YYYY-MM-DD` valid (`ResolverStyle.STRICT`) untuk status aktif; opsional untuk `Won` dan `Lost`.
-- `SRS.TCRM.01-012`: Pewarnaan latar & teks pembeda 6 status serta sorotan merah jadwal jatuh tempo/lewat khusus status aktif.
+### 4.3 Pelacakan 6 Tahapan Pipeline & Aturan Tanggal Follow-Up [PRIORITAS: TINGGI]
+Memenuhi `UR.TCRM.01-003` (`Benefit: 9, Penalty: 8, Cost: 3, Risk: 2`):
+- `SRS.TCRM.01-011`: Mendukung tepat 6 status pipeline: `New Lead`, `Contacted`, `Site Survey`, `Quotation`, `Won`, dan `Lost`.
+- `SRS.TCRM.01-012`: Mewajibkan Tanggal Follow-Up `YYYY-MM-DD` (`ResolverStyle.STRICT`) pada 4 status aktif; opsional/boleh kosong pada `Won`/`Lost`.
 
-### 4.4 Riwayat Komunikasi, Kendala Kunjungan & Status Dokumentasi Penagihan (`UR.TCRM.01-004..006`)
-- **Prioritas:** High (`Benefit: 9, Penalty: 8, Cost: 3, Risk: 2`).
-- `SRS.TCRM.01-013`: Tombol bantu `+ Catat Log Follow-Up Hari Ini` pada formulir dan panel pratinjau cepat (`JSplitPane`) pada `MainFrame`.
-- `SRS.TCRM.01-014`: Field khusus `Kendala Kunjungan / Closing` (`blocker_reason`).
-- `SRS.TCRM.01-015`: Pilihan terstruktur `Status Dokumentasi Penagihan` (`doc_status`): `Belum Ada Pekerjaan Lapangan`, `Menunggu Dokumentasi`, `Dokumentasi Lengkap / Siap Tagih`, `Sudah Ditagih / Lunas`.
+### 4.4 Riwayat Komunikasi Multi-User & Pencatatan Kendala Kunjungan [PRIORITAS: TINGGI]
+Memenuhi `UR.TCRM.01-004` & `UR.TCRM.01-005` (`Benefit: 9, Penalty: 8, Cost: 3, Risk: 2`):
+- `SRS.TCRM.01-013`: Menyimpan setiap entri riwayat baru ke tabel `followup_logs` (`lead_id`, `author_id`, `log_date`, `note_content`) tanpa menimpa catatan lama, serta menampilkannya kronologis dengan nama penulis pada panel `JSplitPane`.
+- `SRS.TCRM.01-014`: Menyediakan field khusus *Kendala Kunjungan / Closing* (`blocker_reason`).
 
-### 4.5 Pencarian Real-Time, Penyaringan Status & Pengurutan Kolom (`UR.TCRM.01-007`, `UR.TCRM.01-009`)
-- **Prioritas:** High (`Benefit: 8, Penalty: 7, Cost: 2, Risk: 1`).
-- `SRS.TCRM.01-016`: Pencarian *case-insensitive* pada Nama Perusahaan, Nama PIC, dan Lokasi Proyek/Site.
-- `SRS.TCRM.01-017`: Dropdown filter Status Pipeline dikombinasikan dengan pencarian kata kunci + tombol `Reset`.
-- `SRS.TCRM.01-018`: Pengurutan naik/turun seluruh kolom via `TableRowSorter` dengan komparator numerik kolom `ID`.
+### 4.5 Status Dokumentasi Penagihan, Pencarian Real-Time & Filter Status [PRIORITAS: SEDANG]
+Memenuhi `UR.TCRM.01-006` & `UR.TCRM.01-007` (`Benefit: 8, Penalty: 6, Cost: 2, Risk: 1`):
+- `SRS.TCRM.01-015`: Menyediakan 4 `DocBillingStatus`: `Belum Ada Pekerjaan Lapangan`, `Menunggu Dokumentasi`, `Dokumentasi Lengkap / Siap Tagih`, `Sudah Ditagih / Lunas`.
+- `SRS.TCRM.01-016`: Pencarian *case-insensitive* (PostgreSQL `ILIKE`) pada *Nama Perusahaan*, *Nama PIC*, dan *Lokasi Proyek/Site*.
+- `SRS.TCRM.01-017`: Filter dropdown Status Pipeline dikombinasikan dengan pencarian kata kunci + tombol `Reset`.
 
-### 4.6 Ringkasan KPI, Evaluasi Closing Bulanan/Tahunan & Ekspor CSV (`UR.TCRM.01-008..010`)
-- **Prioritas:** Medium (`Benefit: 8, Penalty: 5, Cost: 3, Risk: 2`).
-- `SRS.TCRM.01-019`: Empat kartu KPI otomatis di atas `MainFrame` (`Total Prospek`, `Tahap Site Survey`, `Prospek Won`, `Jatuh Tempo Follow-Up`).
-- `SRS.TCRM.01-020`: Modul `Evaluasi Closing` menghitung `Won`, `Lost`, `Closing Rate (%)`, daftar proyek `Won` belum lengkap dokumentasi penagihannya, serta peringkat frekuensi alasan kendala berdasarkan filter bulan atau tahun.
-- `SRS.TCRM.01-021`: Ekspor data ke berkas `.csv` dengan byte awal UTF-8 BOM (`0xEF 0xBB 0xBF`) dan *escaping* RFC 4180.
+### 4.6 Ringkasan KPI Harian, Sorotan Jatuh Tempo & AI #1 Follow-Up Assistant [PRIORITAS: SEDANG]
+Memenuhi `UR.TCRM.01-008` (`Benefit: 8, Penalty: 5, Cost: 4, Risk: 3`):
+- `SRS.TCRM.01-018`: Menampilkan 4 kartu KPI di atas `MainFrame` (`Total Prospek`, `Tahap Site Survey`, `Prospek Won`, `Jatuh Tempo Follow-Up`).
+- `SRS.TCRM.01-019`: Merender 6 warna pembeda status serta sorotan merah jadwal jatuh tempo `(Hari Ini)`/`(Lewat)` khusus status aktif (`BR-03`).
+- `SRS.TCRM.01-020` **(Fitur AI #1):** Tombol `Bantu Follow-Up (AI)` memanggil `GeminiAiService` secara asinkron (`SwingWorker`) dengan konteks prospek & seluruh `followup_logs` untuk menampilkan pada `AiAssistantDialog`: (a) ringkasan handover 2 kalimat lintas pengguna, dan (b) draf pesan WhatsApp/Email siap salin (`BR-06` *human-in-the-loop*), dengan *fallback* template ramah apabila API tidak tersedia.
+
+### 4.7 Pengurutan Kolom, Evaluasi Closing, AI #2 Blocker Insight & Ekspor CSV [PRIORITAS: RENDAH]
+Memenuhi `UR.TCRM.01-009` & `UR.TCRM.01-010` (`Benefit: 7, Penalty: 4, Cost: 4, Risk: 2`):
+- `SRS.TCRM.01-021`: Pengurutan naik/turun seluruh kolom `JTable` via `TableRowSorter` dengan komparator numerik kolom `ID`.
+- `SRS.TCRM.01-022`: `ClosingEvaluationDialog` (`ClosingEvaluator`) menghitung secara deterministik per bulan (`YYYY-MM`), per tahun (`YYYY`), atau semua periode: `Won`, `Lost`, `Closing Rate (%)` (`BR-05`), dan proyek `Won` menunggu dokumentasi.
+- `SRS.TCRM.01-023` **(Fitur AI #2):** Tombol `Analisis Pola Kendala (AI)` pada `ClosingEvaluationDialog` mengirim teks `blocker_reason` periode terpilih ke `GeminiAiService` untuk mengelompokkan penyebab kendala secara semantik (kategori + jumlah + proporsi) dan merumuskan 3 rekomendasi aksi strategis, tanpa mengubah metrik angka deterministik dan tetap menampilkan rekap manual jika AI offline.
+- `SRS.TCRM.01-024`: Mengekspor seluruh kolom prospek (17 kolom termasuk `PIC Sales (Pemilik)` & `Diperbarui Oleh`) ke berkas `.csv` berawalan 3 byte UTF-8 BOM (`0xEF 0xBB 0xBF`) dan *escaping* RFC 4180.
 
 ---
 
-## 5. Other Nonfunctional Requirements
+## 5. Other Nonfunctional Requirements & Business Rules (`BR-01` s.d. `BR-06`)
+- **Performa (`NFR-P1..P3`):** Muat & sync Supabase < 2 detik pada koneksi normal; panggilan Gemini API asinkron (`SwingWorker`, *timeout* 15 detik); ekspor CSV < 1 detik.
+- **Keamanan (`NFR.TCRM.01-001`):** JDBC SSL (`sslmode=require`), 100% `PreparedStatement`, password ter-hash (`PBKDF2WithHmacSHA256`), `config.properties` di `.gitignore`.
 
-### 5.1 Performance Requirements
-- `NFR-P1` (`NFR.TCRM.01-003`): Muat tabel, CRUD, pencarian, filter < 1 detik (hingga 2.000 baris).
-- `NFR-P2` (`NFR.TCRM.01-003`): Peluncuran `java -jar` hingga `MainFrame` siap <= 3 detik.
-- `NFR-P3` (`NFR.TCRM.01-003`): Ekspor CSV <= 2.000 baris < 1 detik.
-
-### 5.2 Safety Requirements
-Konfirmasi eksplisit saat hapus, `CREATE TABLE IF NOT EXISTS`, dan log bertanggal tidak menimpa riwayat lama.
-
-### 5.3 Security Requirements
-Single user lokal tanpa login, anti SQL-injection via `PreparedStatement`, 100% offline.
-
-### 5.4 Software Quality Attributes
-Portabilitas Windows & macOS, Usability (target SUS >= 75/100 pada UAT P13), Reliability & Robustness (penanganan file CSV dikunci Excel / read-only), Maintainability & Testability (100% JUnit 5 pass).
-
-### 5.5 Business Rules
 | Kode | Aturan Bisnis |
 | :--- | :--- |
-| `BR-01` | Setiap catatan prospek B2B wajib memiliki Nama Perusahaan valid dan minimal satu kontak aktif (Email atau No. WhatsApp). |
-| `BR-02` | Prospek tahapan aktif (`New Lead`, `Contacted`, `Site Survey`, `Quotation`) wajib memiliki Tanggal Follow-Up. |
-| `BR-03` | Prospek status tertutup (`Won` atau `Lost`) tidak dihitung sebagai jadwal follow-up jatuh tempo/terlewat. |
-| `BR-04` | Setiap proyek hanya dapat dikelompokkan ke dalam satu dari enam kategori layanan standar PT Teknotama Prakarsa Mulia. |
-| `BR-05` | `Closing Rate (%)` = `Won / (Won + Lost) * 100` pada periode terpilih (bernilai `0%` jika `Won + Lost = 0`). |
+| `BR-01` | Setiap prospek B2B wajib memiliki Nama Perusahaan valid dan minimal satu saluran kontak aktif (Email atau WhatsApp). |
+| `BR-02` | Prospek berstatus aktif (`New Lead`, `Contacted`, `Site Survey`, `Quotation`) wajib memiliki Tanggal Follow-Up valid `YYYY-MM-DD`. |
+| `BR-03` | Prospek berstatus tertutup (`Won` atau `Lost`) tidak dihitung maupun disorot sebagai jatuh tempo *follow-up*. |
+| `BR-04` | Kategori layanan wajib dipilih dari 6 kategori standar PT Teknotama Prakarsa Mulia. |
+| `BR-05` | `Closing Rate (%)` = `Won / (Won + Lost) * 100` (`0%` bila penyebut 0), wajib dihitung deterministik oleh Java, bukan oleh LLM. |
+| `BR-06` | **Human-in-the-Loop AI:** Seluruh keluaran Gemini API (ringkasan, draf pesan, klaster kendala) bersifat rekomendasi bantu; pengiriman pesan ke klien tetap dilakukan secara manual setelah ditinjau Marketing. |
 
 ---
 
-## Appendix B: Analysis Models & Use Cases
-| ID Use Case | Nama Use Case | Cakupan SRS & URS |
-| :--- | :--- | :--- |
-| `UC-01` | Lihat Semua Prospek B2B | `SRS.TCRM.01-001` s.d. `SRS.TCRM.01-003` (`UR.TCRM.01-001`) |
-| `UC-02` | Tambah Prospek Baru & Validasi | `SRS.TCRM.01-004` s.d. `SRS.TCRM.01-007` (`UR.TCRM.01-002`) |
-| `UC-03` | Ubah Prospek & Perbarui Tahapan | `SRS.TCRM.01-004`, `008`, `010`, `011`, `013`–`015` (`UR.TCRM.01-002` s.d. `006`) |
-| `UC-04` | Hapus Prospek dengan Konfirmasi | `SRS.TCRM.01-009` (`UR.TCRM.01-002`) |
-| `UC-05` | Cari, Saring Status & Urutkan Kolom | `SRS.TCRM.01-016` s.d. `SRS.TCRM.01-018` (`UR.TCRM.01-007`, `009`) |
-| `UC-06` | Pantau KPI & Evaluasi Closing | `SRS.TCRM.01-012`, `019`, `020` (`UR.TCRM.01-008`, `009`) |
-| `UC-07` | Ekspor Daftar Prospek ke CSV | `SRS.TCRM.01-021` (`UR.TCRM.01-010`) |
+## Appendix B & C: Use Cases (`UC-01` s.d. `UC-08`) & TBD List (`TBD-01` s.d. `TBD-03`)
+| ID UC | Prioritas | Nama Use Case | Cakupan Kode SRS & URS |
+| :---: | :---: | :--- | :--- |
+| `UC-01` | Tinggi | Login & Sinkronisasi Daftar Prospek | `SRS.TCRM.01-001..004` (`UR.TCRM.01-001`) |
+| `UC-02` | Tinggi | Tambah Prospek Baru & Validasi Ketat | `SRS.TCRM.01-005..008` (`UR.TCRM.01-002`) |
+| `UC-03` | Tinggi | Ubah Prospek, Log Multi-User & Kendala | `SRS.TCRM.01-009`, `011..015` (`UR.TCRM.01-002..006`) |
+| `UC-04` | Tinggi | Hapus Prospek dengan Konfirmasi | `SRS.TCRM.01-010` (`UR.TCRM.01-002`) |
+| `UC-05` | Sedang | Cari Real-Time & Filter Status | `SRS.TCRM.01-016..017` (`UR.TCRM.01-007`) |
+| `UC-06` | Sedang | Pantau KPI & AI #1 Follow-Up Assistant | `SRS.TCRM.01-018..020` (`UR.TCRM.01-008`) |
+| `UC-07` | Rendah | Evaluasi Closing, Sort & AI #2 Blocker Insight | `SRS.TCRM.01-021..023` (`UR.TCRM.01-009`) |
+| `UC-08` | Rendah | Ekspor Daftar Prospek ke CSV | `SRS.TCRM.01-024` (`UR.TCRM.01-010`) |
 
----
-
-## Appendix C: To Be Determined List
-| ID TBD | Bagian Terkait | Rincian Item yang Masih Perlu Ditetapkan |
-| :--- | :--- | :--- |
-| `TBD-01` | Bagian 2.4 & 5.4 (Portabilitas macOS) | Pengujian eksekusi visual langsung `target/teknotama-crm.jar` pada perangkat fisik macOS; dijadwalkan pada Pertemuan 13. |
-| `TBD-02` | Bagian 5.4 (Usability & UAT) | Pelaksanaan sesi UAT dan pengisian kuesioner SUS bersama Pak Bram Bravo; dijadwalkan pada Pertemuan 13. |
-| `TBD-03` | Bagian 4.2 (Enum Final) | Konfirmasi cepat akhir bersama Pak Bram Bravo saat demo P13 apakah diperlukan kategori tambahan di luar 6 kategori standar. |
+- `TBD-01`: Verifikasi eksekusi visual `target/teknotama-crm.jar` pada Linux (Ubuntu) atau macOS melengkapi Windows 11.
+- `TBD-02`: Demonstrasi langsung sinkronisasi 2 jendela/perangkat (Pengguna A <-> B) dan Observational UAT bersama Pak Bram Bravo.
+- `TBD-03`: Konfirmasi akhir saat demo apakah diperlukan opsi kategori layanan `Lainnya / Custom` di luar 6 kategori standar.

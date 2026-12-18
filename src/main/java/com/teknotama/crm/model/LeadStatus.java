@@ -21,6 +21,10 @@ public enum LeadStatus {
         return label;
     }
 
+    public boolean isClosed() {
+        return this == WON || this == LOST;
+    }
+
     /**
      * Mengubah teks label dari database atau UI menjadi enum {@link LeadStatus}.
      *

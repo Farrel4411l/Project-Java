@@ -1,35 +1,30 @@
-# Rancangan Aplikasi 1 Halaman (P9) — Pencatatan Prospek B2B & Follow-Up PT Teknotama Prakarsa Mulia
+# Rancangan Aplikasi 1 Halaman (P9) — Pencatatan Prospek B2B & Follow-Up PT Teknotama Prakarsa Mulia (`TCRM` v2.0)
 
 **Mahasiswa:** Muhammad Farrel Haidar (NIM: 54240178) | **Prodi:** S1 Teknik Informatika, IBIKKG | **Dosen:** Ir. Muhammad Ihsan Fawzi, S.Kom., M.Kom.
 
 ## 1. Siapa & Di Mana
-- **Pengguna Tunggal (Single User):** **Pak Bram Bravo — Marketing PT Teknotama Prakarsa Mulia (fokus layanan infrastruktur jaringan internet, instalasi hotspot/Wi-Fi, dan CCTV)**, sekaligus mentor magang mahasiswa.
-- **Lokasi Operasional & Pertemuan:** Perusahaan beroperasi secara **virtual** (tanpa kantor fisik tetap). Wawancara verifikasi kebutuhan telah dilaksanakan di **Kampus IBI Kwik Kian Gie (IBIKKG), Selasa, 1 Desember 2026**.
+- **Kelompok Pengguna (Multi-User Tim Marketing):** **Pengguna A (Pak Bram Bravo)** dan **Pengguna B (Anggota Tim Marketing)** PT Teknotama Prakarsa Mulia (fokus layanan infrastruktur jaringan internet, instalasi hotspot/Wi-Fi, dan CCTV).
+- **Lokasi Operasional & Pertemuan:** Perusahaan beroperasi secara **virtual** sehingga sinkronisasi basis data online antarperangkat menjadi krusial. Wawancara kebutuhan telah dilaksanakan di **Kampus IBI Kwik Kian Gie (IBIKKG), Selasa, 1 Desember 2026**.
 
 ## 2. Masalah Saat Ini (Dalam Angka)
-- **Sumber Prospek:** Seluruh prospek B2B saat ini masih mengandalkan referensi mulut ke mulut (*word-of-mouth*) tanpa kampanye digital terstruktur.
-- **Volume Deal & Loss Terverifikasi:** Rata-rata klien yang berhasil *deal* hanya **5–6 klien per 2–3 bulan (±2–3 klien/bulan)**, sementara prospek potensial yang gagal *closing* (*loss*) mencapai **20–30 prospek per semester (±4–5 prospek/bulan)**.
-- **Tiga Kendala Utama Proses Manual (Notes HP & WhatsApp):**
-  - **(a)** Riwayat *follow-up* dan status komunikasi masih dicatat manual sehingga tim sering lupa progres terakhir dan mengulang pertanyaan yang sama ke klien.
-  - **(b)** Tidak ada catatan alasan kendala pada tiap kunjungan/tahapan untuk bahan evaluasi *closing* bulanan maupun tahunan.
-  - **(c)** Dokumentasi pekerjaan lapangan masih dikirim manual lewat WhatsApp sehingga memperlambat proses penagihan (*invoicing*).
+- **Sumber Prospek & Volume:** Masih mengandalkan referensi mulut ke mulut (*word-of-mouth*) tanpa kampanye digital; rata-rata klien *deal* hanya **5–6 klien per 2–3 bulan (±2–3 klien/bulan)**, sedangkan prospek gagal *closing* (*loss*) mencapai **20–30 prospek per semester (±4–5 prospek/bulan)**.
+- **Empat Akar Kendala:** (a) riwayat *follow-up* manual membuat tim lupa progres & mengulang pertanyaan ke klien; (b) catatan terpisah antaranggota tim virtual; (c) alasan kendala tiap kunjungan tidak terdokumentasi untuk evaluasi bulanan; (d) status dokumentasi lapangan tercecer di WhatsApp sehingga menghambat penagihan.
 
-## 3. Fitur Utama & Tambahan (Kegiatan Pengguna)
-| Kategori | Fitur (Kegiatan Pengguna) | Milestone |
+## 3. Fitur Utama, Tambahan & Kecerdasan Buatan (Kegiatan Pengguna — Prioritas Monotonik)
+| Prioritas | Fitur (Kegiatan Pengguna) | Milestone |
 | :--- | :--- | :--- |
-| **Inti 1** | Melihat seluruh daftar prospek B2B dalam tabel yang terurut dari jadwal *follow-up* terdekat / input terbaru di atas. | P10 |
-| **Inti 2** | Mencatat prospek B2B baru dengan validasi ketat (nama perusahaan wajib, min. 1 kontak Email/WA valid, kategori, status, tanggal `YYYY-MM-DD`). | P11 |
-| **Inti 3** | Mengubah rincian prospek, memperbarui tahapan status pipeline (`New Lead` s.d. `Won`/`Lost`), serta mencatat kendala tiap kunjungan dan status dokumentasi tagihan. | P12 |
-| **Inti 4** | Menghapus prospek salah input dengan dialog konfirmasi eksplisit yang menampilkan nama perusahaan. | P12 |
-| **Inti 5** | Mencari prospek berdasarkan nama perusahaan, PIC, atau lokasi serta menyaring menurut status pipeline. | P12 |
-| **Pemanis** | Panel KPI atas, panel pratinjau riwayat komunikasi & evaluasi *closing* bulanan/tahunan, sorting kolom (`TableRowSorter`), ekspor CSV UTF-8 BOM, dan pewarnaan status + pengingat merah jatuh tempo. | P12 |
+| **Tinggi** | Login multi-user (`Pengguna A` & `B`), sinkronisasi online Supabase PostgreSQL, tampil seluruh prospek terurut *follow-up* terdekat, CRUD + validasi ketat (`BR-01..04`), 6 tahapan Trello/Redmine, timeline `followup_logs` per penulis, & catat kendala. | P10–P12 |
+| **Sedang** | Pelacakan 4 status dokumentasi penagihan, cari *real-time* (`ILIKE`) & filter status, 4 kartu KPI + sorotan merah jatuh tempo, serta **AI #1 Follow-Up Assistant** (ringkasan handover 2 kalimat & draf WA/Email siap salin `BR-06`). | P12 |
+| **Rendah** | Urutkan kolom tabel (`TableRowSorter`), Evaluasi Closing deterministik (`Closing Rate %`, `BR-05`), **AI #2 Blocker & Closing Insight** (klaster semantik kendala + 3 rekomendasi aksi), dan ekspor CSV UTF-8 BOM. | P12 |
 
-## 4. Rancangan Basis Data (`data/schema.sql`)
-Disimpan lokal lintas platform pada jalur relatif `data/teknotama_crm.db` (SQLite) dengan tabel tunggal `leads`:
-- `id` (`INTEGER PRIMARY KEY AUTOINCREMENT`), `company_name` (`TEXT NOT NULL`), `pic_name` (`TEXT`), `email` (`TEXT`), `whatsapp` (`TEXT`), `location` (`TEXT`), `service_category` (`TEXT NOT NULL`), `status` (`TEXT NOT NULL DEFAULT 'New Lead'`), `followup_date` (`TEXT`), `boq_summary` (`TEXT`), `blocker_reason` (`TEXT`), `doc_status` (`TEXT NOT NULL`), `sales_notes` (`TEXT`), `created_at` (`TEXT NOT NULL`), `updated_at` (`TEXT NOT NULL`).
+## 4. Rancangan Basis Data Relasional 3NF (`data/schema_postgres.sql`)
+Terpusat di **Supabase PostgreSQL** (JDBC SSL) melalui 3 tabel relasional 3NF:
+- **`users`** (`id`, `username`, `full_name`, `email`, `password_hash`, `role`, `created_at`).
+- **`leads`** (17 kolom: `id`, `company_name`, `pic_name`, `email`, `whatsapp`, `location`, `service_category`, `status`, `followup_date`, `boq_summary`, `blocker_reason`, `doc_status`, `sales_notes`, `assigned_to -> users`, `updated_by -> users`, `created_at`, `updated_at`) + 3 indeks.
+- **`followup_logs`** (`id`, `lead_id -> leads CASCADE`, `author_id -> users`, `log_date`, `note_content`, `created_at`) + `idx_logs_lead_id`.
 
 ## 5. Sketsa Antarmuka Desktop (`sketsa.jpg`)
 ![Wireframe Desktop Java Swing Aplikasi Prospek B2B PT Teknotama Prakarsa Mulia](sketsa.jpg)
 
 ## 6. Batasan Tegas (Di Luar Lingkup)
-Aplikasi desktop Java *offline* ini **tidak mencakup**: (1) usulan pengembangan jangka panjang narasumber, yaitu **login multi-user berbasis web/mobile**, **AI auto-email follow-up**, serta **upload file foto/video dokumentasi lapangan ke server/cloud**; (2) modul Digital Marketing & AI Prospecting / SEO / Outbound / Riset Website / Funnel / Case Study / Master Harga; (3) pengiriman WhatsApp atau Email otomatis (WA API / SMTP) serta AI Lead Scoring; (4) sinkronisasi Google Sheets, cloud database, atau server web; dan (5) generator laporan presentasi PowerPoint (PPT) maupun PDF manajemen eksternal.
+Aplikasi desktop Java ini **tidak mencakup**: (1) modul Digital Marketing, *web scraping*, SEO, maupun AI *auto-prospecting*; (2) pengiriman pesan SMTP/WhatsApp otomatis tanpa tinjauan manusia (**AI bersifat *human-in-the-loop* sesuai `BR-06`**); (3) akses berbasis mobile/web serta unggah media biner foto/video ke *cloud storage*; dan (4) generator laporan presentasi PowerPoint (PPT) atau PDF manajemen eksternal.

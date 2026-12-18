@@ -8,8 +8,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Model tabel Swing untuk menampilkan daftar prospek B2B pada {@link javax.swing.JTable}
- * sesuai SRS.TCRM.01-002 dan SDD Section 5.2.1.1.
+ * Model tabel Swing (11 kolom) untuk menampilkan daftar prospek B2B beserta informasi
+ * pemilik/pengubah multi-user ({@code assigned_to} / {@code updated_by}) pada {@link javax.swing.JTable}.
  */
 public class LeadTableModel extends AbstractTableModel {
 
@@ -23,6 +23,7 @@ public class LeadTableModel extends AbstractTableModel {
     public static final int COL_FOLLOWUP_DATE = 7;
     public static final int COL_DOC_STATUS = 8;
     public static final int COL_BLOCKER = 9;
+    public static final int COL_OWNER = 10;
 
     private static final String[] COLUMNS = {
             "ID",
@@ -34,7 +35,8 @@ public class LeadTableModel extends AbstractTableModel {
             "Status",
             "Jadwal Follow-Up",
             "Status Dokumentasi",
-            "Kendala Kunjungan"
+            "Kendala Kunjungan",
+            "PIC Sales / Update"
     };
 
     private final List<Lead> rows = new ArrayList<>();
@@ -88,30 +90,28 @@ public class LeadTableModel extends AbstractTableModel {
             case COL_ID -> lead.getId();
             case COL_COMPANY -> safe(lead.getCompanyName());
             case COL_PIC -> safe(lead.getPicName());
-            case COL_CONTACT -> formatContact(lead.getWhatsapp(), lead.getEmail());
+            case COL_CONTACT -> lead.getPrimaryContact();
             case COL_LOCATION -> safeOrDash(lead.getLocation());
             case COL_CATEGORY -> lead.getServiceCategory() != null ? lead.getServiceCategory().getLabel() : "-";
             case COL_STATUS -> lead.getStatus() != null ? lead.getStatus().getLabel() : "-";
             case COL_FOLLOWUP_DATE -> safeOrDash(lead.getFollowupDate());
             case COL_DOC_STATUS -> lead.getDocStatus() != null ? lead.getDocStatus().getLabel() : "-";
             case COL_BLOCKER -> safeOrDash(lead.getBlockerReason());
+            case COL_OWNER -> formatOwnerInfo(lead.getAssignedToName(), lead.getUpdatedByName());
             default -> "";
         };
     }
 
-    private String formatContact(String whatsapp, String email) {
-        boolean hasWa = whatsapp != null && !whatsapp.isBlank();
-        boolean hasEmail = email != null && !email.isBlank();
-        if (hasWa && hasEmail) {
-            return whatsapp.trim() + " / " + email.trim();
+    private String formatOwnerInfo(String owner, String updater) {
+        String o = safeOrDash(owner);
+        String u = safeOrDash(updater);
+        if ("-".equals(o) && "-".equals(u)) {
+            return "-";
         }
-        if (hasWa) {
-            return whatsapp.trim();
+        if ("-".equals(u) || o.equalsIgnoreCase(u)) {
+            return o;
         }
-        if (hasEmail) {
-            return email.trim();
-        }
-        return "-";
+        return o + " (upd: " + u + ")";
     }
 
     private String safe(String val) {

@@ -1,7 +1,8 @@
 package com.teknotama.crm.model;
 
 /**
- * Entitas POJO yang merepresentasikan satu baris data prospek B2B pada tabel {@code leads}.
+ * Entitas POJO yang merepresentasikan satu baris data prospek B2B pada tabel {@code leads}
+ * (17 kolom relasional termasuk relasi multi-user {@code assigned_to} dan {@code updated_by}).
  */
 public class Lead {
     private long id;
@@ -17,6 +18,10 @@ public class Lead {
     private String blockerReason;
     private DocBillingStatus docStatus;
     private String salesNotes;
+    private Long assignedTo;
+    private Long updatedBy;
+    private String assignedToName;
+    private String updatedByName;
     private String createdAt;
     private String updatedAt;
 
@@ -130,6 +135,38 @@ public class Lead {
         this.salesNotes = salesNotes;
     }
 
+    public Long getAssignedTo() {
+        return assignedTo;
+    }
+
+    public void setAssignedTo(Long assignedTo) {
+        this.assignedTo = assignedTo;
+    }
+
+    public Long getUpdatedBy() {
+        return updatedBy;
+    }
+
+    public void setUpdatedBy(Long updatedBy) {
+        this.updatedBy = updatedBy;
+    }
+
+    public String getAssignedToName() {
+        return assignedToName;
+    }
+
+    public void setAssignedToName(String assignedToName) {
+        this.assignedToName = assignedToName;
+    }
+
+    public String getUpdatedByName() {
+        return updatedByName;
+    }
+
+    public void setUpdatedByName(String updatedByName) {
+        this.updatedByName = updatedByName;
+    }
+
     public String getCreatedAt() {
         return createdAt;
     }
@@ -144,5 +181,23 @@ public class Lead {
 
     public void setUpdatedAt(String updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    /**
+     * Mengembalikan ringkasan kontak aktif prospek (WhatsApp dan/atau Email).
+     */
+    public String getPrimaryContact() {
+        boolean hasWa = whatsapp != null && !whatsapp.isBlank();
+        boolean hasEmail = email != null && !email.isBlank();
+        if (hasWa && hasEmail) {
+            return whatsapp.trim() + " / " + email.trim();
+        }
+        if (hasWa) {
+            return whatsapp.trim();
+        }
+        if (hasEmail) {
+            return email.trim();
+        }
+        return "-";
     }
 }

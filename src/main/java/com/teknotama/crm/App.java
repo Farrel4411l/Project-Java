@@ -1,19 +1,35 @@
 package com.teknotama.crm;
 
 import com.formdev.flatlaf.FlatLightLaf;
+import com.teknotama.crm.config.ConfigLoader;
 import com.teknotama.crm.config.DatabaseManager;
+import com.teknotama.crm.dao.FollowupLogDao;
 import com.teknotama.crm.dao.LeadDao;
-import com.teknotama.crm.dao.SqliteLeadDao;
+import com.teknotama.crm.dao.PostgresFollowupLogDao;
+import com.teknotama.crm.dao.PostgresLeadDao;
+import com.teknotama.crm.dao.PostgresUserDao;
+import com.teknotama.crm.dao.UserDao;
+import com.teknotama.crm.model.User;
+import com.teknotama.crm.ui.LoginDialog;
 import com.teknotama.crm.ui.MainFrame;
 
+import javax.swing.BorderFactory;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.UIManager;
-import java.sql.SQLException;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.GraphicsEnvironment;
+import java.util.concurrent.ExecutionException;
 
 /**
- * Titik masuk utama aplikasi desktop Pencatatan Prospek B2B & Jadwal Follow-Up
- * PT Teknotama Prakarsa Mulia.
+ * Titik masuk utama Teknotama B2B CRM (TCRM) Milestone P10 v2.0
+ * (Autentikasi Multi-User Supabase PostgreSQL + Tampil Daftar Prospek Terurut Prioritas).
  */
 public final class App {
 
@@ -23,27 +39,114 @@ public final class App {
     public static void main(String[] args) {
         initLookAndFeel();
 
-        DatabaseManager databaseManager = new DatabaseManager();
-        try {
-            databaseManager.initialize();
-        } catch (SQLException ex) {
-            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(
-                    null,
-                    "Gagal menginisialisasi basis data SQLite:\n" + ex.getMessage(),
-                    "Kesalahan Inisialisasi",
-                    JOptionPane.ERROR_MESSAGE
-            ));
+        ConfigLoader configLoader = ConfigLoader.loadDefault();
+        if (!configLoader.hasDatabaseConfig()) {
+            reportMissingConfig(configLoader);
             return;
         }
 
-        LeadDao leadDao = new SqliteLeadDao(databaseManager);
-        SwingUtilities.invokeLater(() -> {
-            MainFrame frame = new MainFrame(leadDao, databaseManager);
-            frame.setVisible(true);
-        });
+        DatabaseManager databaseManager = new DatabaseManager(configLoader);
+        UserDao userDao = new PostgresUserDao(databaseManager);
+        LeadDao leadDao = new PostgresLeadDao(databaseManager);
+        FollowupLogDao logDao = new PostgresFollowupLogDao(databaseManager);
+
+        if (GraphicsEnvironment.isHeadless()) {
+            System.out.println("Teknotama B2B CRM (TCRM) v2.0 siap dengan target: " + databaseManager.getDisplayTarget());
+            return;
+        }
+
+        SwingUtilities.invokeLater(() -> initializeAndLaunch(databaseManager, userDao, leadDao, logDao));
+    }
+
+    private static void initializeAndLaunch(
+            DatabaseManager databaseManager,
+            UserDao userDao,
+            LeadDao leadDao,
+            FollowupLogDao logDao
+    ) {
+        JDialog connectingDialog = new JDialog((java.awt.Frame) null, "Menghubungkan ke Supabase Cloud...", false);
+        connectingDialog.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
+        JPanel panel = new JPanel(new BorderLayout(8, 8));
+        panel.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+        panel.setPreferredSize(new Dimension(380, 95));
+        panel.add(new JLabel("Menyiapkan koneksi & skema 3NF Supabase PostgreSQL..."), BorderLayout.NORTH);
+        JProgressBar bar = new JProgressBar();
+        bar.setIndeterminate(true);
+        panel.add(bar, BorderLayout.CENTER);
+        connectingDialog.setContentPane(panel);
+        connectingDialog.pack();
+        connectingDialog.setLocationRelativeTo(null);
+        connectingDialog.setVisible(true);
+
+        SwingWorker<Void, Void> initWorker = new SwingWorker<>() {
+            @Override
+            protected Void doInBackground() throws Exception {
+                databaseManager.initializeSchema();
+                userDao.seedDefaultUsersIfEmpty();
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                connectingDialog.dispose();
+                try {
+                    get();
+                    openLoginAndMainFrame(databaseManager, userDao, leadDao, logDao);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException ex) {
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(
+                            null,
+                            "Gagal terhubung ke basis data Supabase PostgreSQL:\n" + cause.getMessage(),
+                            "Kesalahan Koneksi Supabase",
+                            JOptionPane.ERROR_MESSAGE
+                    );
+                }
+            }
+        };
+        initWorker.execute();
+    }
+
+    private static void openLoginAndMainFrame(
+            DatabaseManager databaseManager,
+            UserDao userDao,
+            LeadDao leadDao,
+            FollowupLogDao logDao
+    ) {
+        LoginDialog loginDialog = new LoginDialog(null, userDao, databaseManager.getDisplayTarget());
+        User authenticated = loginDialog.authenticate();
+        if (authenticated == null) {
+            return;
+        }
+        MainFrame frame = new MainFrame(
+                authenticated,
+                leadDao,
+                userDao,
+                logDao,
+                databaseManager,
+                () -> SwingUtilities.invokeLater(
+                        () -> openLoginAndMainFrame(databaseManager, userDao, leadDao, logDao)
+                )
+        );
+        frame.setVisible(true);
+    }
+
+    private static void reportMissingConfig(ConfigLoader configLoader) {
+        String msg = "Salin config.example.properties menjadi config.properties dan isi kredensial Supabase PostgreSQL.";
+        System.out.println(msg + " Lokasi: " + configLoader.getConfigFile().toAbsolutePath());
+        if (!GraphicsEnvironment.isHeadless()) {
+            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(
+                    null, msg, "Konfigurasi config.properties Diperlukan", JOptionPane.INFORMATION_MESSAGE
+            ));
+        }
     }
 
     private static void initLookAndFeel() {
+        UIManager.put("OptionPane.yesButtonText", "Ya");
+        UIManager.put("OptionPane.noButtonText", "Tidak");
+        UIManager.put("OptionPane.cancelButtonText", "Batal");
+        UIManager.put("OptionPane.okButtonText", "OK");
         try {
             FlatLightLaf.setup();
         } catch (Throwable ex) {

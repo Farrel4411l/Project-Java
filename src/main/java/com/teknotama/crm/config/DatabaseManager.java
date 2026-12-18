@@ -8,101 +8,105 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.Properties;
 
 /**
- * Mengelola koneksi SQLite lintas platform dengan jalur relatif {@code data/teknotama_crm.db}
- * serta menginisialisasi tabel secara otomatis dari {@code data/schema.sql} dan melakukan migrasi aman.
+ * Mengelola koneksi JDBC PostgreSQL Cloud (Supabase) terenkripsi SSL menggunakan {@link ConfigLoader},
+ * serta mengeksekusi DDL skema relasional 3NF ({@code data/schema_postgres.sql}) secara idempoten.
  */
 public class DatabaseManager {
-    public static final Path DEFAULT_DB_PATH = Paths.get("data", "teknotama_crm.db");
-    public static final Path DEFAULT_SCHEMA_PATH = Paths.get("data", "schema.sql");
 
-    private final Path dbPath;
+    public static final Path DEFAULT_SCHEMA_PATH = Paths.get("data", "schema_postgres.sql");
+    public static final String CLASSPATH_SCHEMA_RESOURCE = "/schema_postgres.sql";
+
+    private final ConfigLoader configLoader;
     private final Path schemaPath;
 
-    public DatabaseManager() {
-        this(DEFAULT_DB_PATH, DEFAULT_SCHEMA_PATH);
+    public DatabaseManager(ConfigLoader configLoader) {
+        this(configLoader, DEFAULT_SCHEMA_PATH);
     }
 
-    public DatabaseManager(Path dbPath) {
-        this(dbPath, DEFAULT_SCHEMA_PATH);
-    }
-
-    public DatabaseManager(Path dbPath, Path schemaPath) {
-        this.dbPath = dbPath;
+    public DatabaseManager(ConfigLoader configLoader, Path schemaPath) {
+        if (configLoader == null) {
+            throw new IllegalArgumentException("ConfigLoader tidak boleh null.");
+        }
+        this.configLoader = configLoader;
         this.schemaPath = schemaPath;
     }
 
-    public Path getDbPath() {
-        return dbPath;
+    public DatabaseManager(String jdbcUrl, String dbUser, String dbPass, Path schemaPath) {
+        this(new ConfigLoader(jdbcUrl, dbUser, dbPass, "", ConfigLoader.DEFAULT_GEMINI_MODEL), schemaPath);
+    }
+
+    public ConfigLoader getConfigLoader() {
+        return configLoader;
+    }
+
+    public String getDisplayTarget() {
+        return configLoader.getMaskedDbSummary();
     }
 
     /**
-     * Memastikan direktori database tersedia, mengeksekusi skema DDL awal secara idempoten,
-     * serta memigrasikan kolom/label lama secara aman jika basis data sudah ada.
+     * Mengeksekusi skema DDL {@code schema_postgres.sql} (3 tabel: users, leads, followup_logs + indeks)
+     * secara idempoten pada basis data tujuan.
      */
-    public void initialize() throws SQLException {
-        Path parent = dbPath.toAbsolutePath().getParent();
-        if (parent != null) {
-            try {
-                Files.createDirectories(parent);
-            } catch (IOException ex) {
-                throw new SQLException("Gagal membuat direktori basis data: " + parent, ex);
-            }
-        }
-
+    public void initializeSchema() throws SQLException {
         String schemaSql = loadSchemaSql();
+        String cleanedSql = stripSqlComments(schemaSql);
         try (Connection conn = getConnection(); Statement stmt = conn.createStatement()) {
-            for (String statement : schemaSql.split(";")) {
+            for (String statement : cleanedSql.split(";")) {
                 String trimmed = statement.trim();
                 if (!trimmed.isEmpty()) {
                     stmt.execute(trimmed);
                 }
             }
-            migrateColumnsIfNeeded(conn);
-        }
-    }
-
-    private void migrateColumnsIfNeeded(Connection conn) throws SQLException {
-        Set<String> existingColumns = new HashSet<>();
-        try (Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery("PRAGMA table_info(leads)")) {
-            while (rs.next()) {
-                existingColumns.add(rs.getString("name").toLowerCase());
-            }
-        }
-        try (Statement alterStmt = conn.createStatement()) {
-            if (!existingColumns.contains("blocker_reason")) {
-                alterStmt.execute("ALTER TABLE leads ADD COLUMN blocker_reason TEXT");
-            }
-            if (!existingColumns.contains("doc_status")) {
-                alterStmt.execute(
-                        "ALTER TABLE leads ADD COLUMN doc_status TEXT NOT NULL DEFAULT 'Belum Ada Pekerjaan Lapangan'"
-                );
-            }
-            // Normalisasi label lama menuju label resmi P11_SRS v1.1 / P11_SDD
-            alterStmt.executeUpdate(
-                    "UPDATE leads SET doc_status = 'Menunggu Dokumentasi' "
-                            + "WHERE doc_status = 'Menunggu Dokumentasi Lapangan'"
-            );
-            alterStmt.executeUpdate(
-                    "UPDATE leads SET doc_status = 'Dokumentasi Lengkap / Siap Tagih' "
-                            + "WHERE doc_status = 'Dokumentasi Lengkap - Siap Tagih'"
-            );
         }
     }
 
     /**
-     * Membuka koneksi JDBC ke berkas SQLite lokal.
+     * Alias kompatibilitas untuk {@link #initializeSchema()}.
+     */
+    public void initialize() throws SQLException {
+        initializeSchema();
+    }
+
+    /**
+     * Membuka koneksi JDBC ke basis data PostgreSQL (Supabase Cloud atau H2 PostgreSQL mode saat pengujian).
      */
     public Connection getConnection() throws SQLException {
-        String jdbcUrl = "jdbc:sqlite:" + dbPath.toAbsolutePath();
-        return DriverManager.getConnection(jdbcUrl);
+        String jdbcUrl = configLoader.getDbUrl();
+        if (jdbcUrl == null || jdbcUrl.isBlank()) {
+            throw new SQLException("DB_URL belum dikonfigurasi pada config.properties.");
+        }
+        Properties props = new Properties();
+        if (!configLoader.getDbUser().isEmpty()) {
+            props.setProperty("user", configLoader.getDbUser());
+        }
+        if (!configLoader.getDbPass().isEmpty()) {
+            props.setProperty("password", configLoader.getDbPass());
+        }
+        if (jdbcUrl.startsWith("jdbc:postgresql:")) {
+            if (!jdbcUrl.contains("connectTimeout=")) {
+                props.setProperty("connectTimeout", "10");
+            }
+            if (!jdbcUrl.contains("socketTimeout=")) {
+                props.setProperty("socketTimeout", "15");
+            }
+        }
+        return DriverManager.getConnection(jdbcUrl, props);
+    }
+
+    /**
+     * Menguji apakah koneksi basis data aktif dan responsif.
+     */
+    public boolean testConnection() {
+        try (Connection conn = getConnection()) {
+            return conn != null && conn.isValid(5);
+        } catch (SQLException ex) {
+            return false;
+        }
     }
 
     private String loadSchemaSql() throws SQLException {
@@ -113,13 +117,24 @@ public class DatabaseManager {
                 throw new SQLException("Gagal membaca berkas skema: " + schemaPath, ex);
             }
         }
-        try (InputStream in = DatabaseManager.class.getResourceAsStream("/schema.sql")) {
+        try (InputStream in = DatabaseManager.class.getResourceAsStream(CLASSPATH_SCHEMA_RESOURCE)) {
             if (in == null) {
-                throw new SQLException("Berkas schema.sql tidak ditemukan di folder data/ maupun classpath.");
+                throw new SQLException("Berkas schema_postgres.sql tidak ditemukan di data/ maupun classpath.");
             }
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException ex) {
-            throw new SQLException("Gagal memuat resource /schema.sql dari JAR.", ex);
+            throw new SQLException("Gagal memuat resource " + CLASSPATH_SCHEMA_RESOURCE + " dari JAR.", ex);
         }
+    }
+
+    private static String stripSqlComments(String sql) {
+        StringBuilder sb = new StringBuilder();
+        for (String line : sql.split("\\R")) {
+            String trimmed = line.trim();
+            if (!trimmed.startsWith("--")) {
+                sb.append(line).append('\n');
+            }
+        }
+        return sb.toString();
     }
 }
