@@ -63,7 +63,7 @@ public class LoginDialog extends JDialog {
     private User authenticatedUser;
 
     public LoginDialog(JFrame owner, UserDao userDao, String dbSummary) {
-        super(owner, "Masuk — Teknotama B2B CRM (v2.0 Multi-User)", true);
+        super(owner, "Masuk — Teknotama B2B CRM (v2.1 Multi-User)", true);
         this.userDao = userDao;
         this.dbSummary = dbSummary != null ? dbSummary : "Supabase PostgreSQL";
         initUi();

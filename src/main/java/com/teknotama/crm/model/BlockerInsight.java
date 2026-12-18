@@ -7,7 +7,7 @@ import java.util.List;
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 3 — Transient DTO ({@code com.teknotama.crm.model}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-009}, {@code NFR.TCRM.01-003}.</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-023}, {@code BR-05} (metrik tetap Java, AI hanya analisis semantik), {@code BR-06}, {@code UC-07}.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-024}, {@code BR-05} (metrik tetap Java, AI hanya analisis semantik), {@code BR-06}, {@code UC-08}.</li>
  *     <li><b>Traceability SDD:</b> Section 5.2.2.4 ({@code GeminiAiService}), Section 6.2 (Transient Data).</li>
  *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
  *         Nested {@code public record BlockerCluster} di dalam {@code public record BlockerInsight},

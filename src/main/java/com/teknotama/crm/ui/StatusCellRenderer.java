@@ -20,7 +20,7 @@ import java.time.format.ResolverStyle;
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 1 — UI Renderer ({@code com.teknotama.crm.ui}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-003}, {@code UR.TCRM.01-008} (warna status &amp; penanda merah jatuh tempo).</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-019}, Aturan Bisnis {@code BR-03} ({@code Won}/{@code Lost} tidak disorot jatuh tempo).</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-020}, Aturan Bisnis {@code BR-03} ({@code Won}/{@code Lost} tidak disorot jatuh tempo).</li>
  *     <li><b>Traceability SDD:</b> Section 5.2.1.3 ({@code StatusCellRenderer}).</li>
  *     <li><b>Sintaks &amp; Konsep Java Swing Kunci:</b>
  *         <ul>

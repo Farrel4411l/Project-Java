@@ -135,7 +135,7 @@ public class PostgresUserDao implements UserDao {
             }
         }
 
-        // Pengguna A (Pak Bram Bravo) & Pengguna B (Tim Marketing B) untuk skenario kolaborasi v2.0.
+        // Pengguna A (Pak Bram Bravo) & Pengguna B (Tim Marketing B) untuk skenario kolaborasi v2.1.
         User userA = new User();
         userA.setUsername("bram");
         userA.setFullName("Pak Bram Bravo");

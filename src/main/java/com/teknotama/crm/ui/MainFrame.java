@@ -52,6 +52,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -66,7 +67,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 1 — Main Presentation Frame ({@code com.teknotama.crm.ui}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001} s.d. {@code UR.TCRM.01-010}, {@code NFR.TCRM.01-002}, {@code NFR.TCRM.01-003}.</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-003}, {@code 004}, {@code 010}, {@code 013}, {@code 016..022}, {@code 025};
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-003}, {@code 004}, {@code 010}, {@code 013}, {@code 016..025};
  *         mencakup alur seluruh Use Case {@code UC-01} s.d. {@code UC-09} termasuk Two-Tier Photo Evidence ({@code AttachmentDialog}).</li>
  *     <li><b>Traceability SDD:</b> Section 5.2.1 ({@code MainFrame}), Section 6.1.2 (Anti-Orphan Cleanup), Section 7.1–7.3.</li>
  *     <li><b>Sintaks &amp; Konsep Java Swing Kunci:</b>
@@ -119,7 +120,9 @@ public class MainFrame extends JFrame {
 
     // Penjaga konkurensi: mencegah polling ganda tumpang tindih atau memblokir dialog modal.
     private final AtomicBoolean syncInProgress = new AtomicBoolean(false);
+    private final AtomicBoolean pendingManualSync = new AtomicBoolean(false);
     private final AtomicBoolean modalOpen = new AtomicBoolean(false);
+    private boolean suppressingSelectionEvents = false;
     // Nomor urut permintaan detail: mengabaikan hasil SwingWorker lama jika user sudah mengklik baris lain.
     private final AtomicLong detailRequestSeq = new AtomicLong(0);
 
@@ -261,7 +264,7 @@ public class MainFrame extends JFrame {
         configureColumnWidths();
 
         leadTable.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
+            if (!e.getValueIsAdjusting() && !suppressingSelectionEvents) {
                 updateDetailPreview();
             }
         });
@@ -710,26 +713,28 @@ public class MainFrame extends JFrame {
 
         if (choice == JOptionPane.YES_OPTION) {
             syncIndicatorLabel.setText("Menghapus prospek & membersihkan storage...");
-            SwingWorker<Boolean, Void> worker = new SwingWorker<>() {
+            SwingWorker<DeleteLeadOutcome, Void> worker = new SwingWorker<>() {
                 @Override
-                protected Boolean doInBackground() throws Exception {
-                    // Best-effort hapus objek di Supabase Storage sebelum DELETE lead memicu CASCADE di DB (SRS.TCRM.01-010).
-                    if (attachmentDao != null && storageService != null) {
-                        List<LeadAttachment> attachments = attachmentDao.findByLeadId(selected.getId());
-                        for (LeadAttachment att : attachments) {
-                            if (att.getStoragePath() != null && !att.getStoragePath().isBlank()) {
-                                storageService.deleteObject(att.getStoragePath());
-                            }
-                        }
-                    }
-                    return leadDao.delete(selected.getId());
+                protected DeleteLeadOutcome doInBackground() throws Exception {
+                    return deleteLeadWithCleanup(selected.getId(), leadDao, attachmentDao, storageService);
                 }
 
                 @Override
                 protected void done() {
                     try {
-                        get();
-                        syncFromCloud(false);
+                        DeleteLeadOutcome outcome = get();
+                        if (outcome.success()) {
+                            syncFromCloud(false);
+                        } else {
+                            syncIndicatorLabel.setForeground(new Color(0xB9, 0x1C, 0x1C));
+                            syncIndicatorLabel.setText("Penghapusan dibatalkan (anti-orphan)");
+                            JOptionPane.showMessageDialog(
+                                    MainFrame.this,
+                                    outcome.message(),
+                                    "Hapus Prospek Dibatalkan (Anti-Orphan)",
+                                    JOptionPane.WARNING_MESSAGE
+                            );
+                        }
                     } catch (Exception ex) {
                         showDbError("Gagal menghapus prospek dari basis data", ex);
                     }
@@ -737,6 +742,49 @@ public class MainFrame extends JFrame {
             };
             worker.execute();
         }
+    }
+
+    /**
+     * Menghapus seluruh objek lampiran prospek di Supabase Storage terlebih dahulu dengan prinsip <i>fail-closed</i>
+     * (SDD Sec. 6.1.2 &amp; {@code SRS.TCRM.01-010}): jika satu objek gagal dihapus dari bucket atau Storage belum
+     * terkonfigurasi saat prospek masih memiliki foto bukti, penghapusan baris {@code leads} dibatalkan guna mencegah <i>orphan file</i>.
+     */
+    static DeleteLeadOutcome deleteLeadWithCleanup(
+            long leadId,
+            LeadDao leadDao,
+            AttachmentDao attachmentDao,
+            SupabaseStorageService storageService
+    ) throws SQLException {
+        if (attachmentDao != null) {
+            List<LeadAttachment> attachments = attachmentDao.findByLeadId(leadId);
+            if (!attachments.isEmpty()) {
+                if (storageService == null || !storageService.isConfigured()) {
+                    return new DeleteLeadOutcome(
+                            false,
+                            "Penghapusan prospek dibatalkan untuk mencegah orphan file di Supabase Storage.\n"
+                                    + "Prospek ini masih memiliki " + attachments.size()
+                                    + " foto bukti, namun konfigurasi supabase.url / supabase.key belum aktif pada config.properties."
+                    );
+                }
+                for (LeadAttachment att : attachments) {
+                    if (att.getStoragePath() != null && !att.getStoragePath().isBlank()) {
+                        SupabaseStorageService.DeleteResult res = storageService.deleteObject(att.getStoragePath());
+                        if (!res.success()) {
+                            return new DeleteLeadOutcome(
+                                    false,
+                                    "Penghapusan prospek dibatalkan untuk mencegah orphan file di Supabase Storage.\n"
+                                            + "Gagal menghapus objek foto \"" + safeText(att.getFileName()) + "\": " + res.message()
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        boolean deleted = leadDao.delete(leadId);
+        return new DeleteLeadOutcome(
+                deleted,
+                deleted ? "Prospek berhasil dihapus bersih." : "Data prospek tidak ditemukan di basis data."
+        );
     }
 
     private void exportCsv() {
@@ -807,6 +855,10 @@ public class MainFrame extends JFrame {
      */
     public final void syncFromCloud(boolean backgroundPoll) {
         if (!syncInProgress.compareAndSet(false, true)) {
+            // Jangan buang aksi pencarian/filter/tombol manual ketika auto-polling sedang berjalan (F-03).
+            if (!backgroundPoll) {
+                pendingManualSync.set(true);
+            }
             return;
         }
 
@@ -838,9 +890,14 @@ public class MainFrame extends JFrame {
                 syncButton.setEnabled(true);
                 try {
                     SyncResult result = get();
-                    tableModel.setLeads(result.visibleLeads());
-                    // Pulihkan baris yang sedang dipilih user agar polling 30 detik tidak menggeser kursor.
-                    restoreSelectionById(preservedId);
+                    suppressingSelectionEvents = true;
+                    try {
+                        tableModel.setLeads(result.visibleLeads());
+                        // Pulihkan baris yang sedang dipilih user tanpa memicu updateDetailPreview ganda.
+                        restoreSelectionById(preservedId);
+                    } finally {
+                        suppressingSelectionEvents = false;
+                    }
                     refreshKpiCards(result.allLeads());
                     updateDetailPreview();
 
@@ -858,6 +915,9 @@ public class MainFrame extends JFrame {
                     if (!backgroundPoll) {
                         showDbError("Gagal memuat daftar prospek dari Supabase Cloud", ex);
                     }
+                }
+                if (pendingManualSync.getAndSet(false)) {
+                    syncFromCloud(false);
                 }
             }
         };
@@ -931,5 +991,8 @@ public class MainFrame extends JFrame {
     }
 
     private record EditFormData(List<User> users, List<FollowupLog> logs) {
+    }
+
+    record DeleteLeadOutcome(boolean success, String message) {
     }
 }

@@ -13,7 +13,7 @@ Pada Versi 2.1 seluruh kebutuhan fungsional monotonik `SRS.TCRM.01-001` s.d. `SR
 
 ### 1.1 Fitur Prioritas Tinggi (Operasional Inti Multi-User & Sync Supabase)
 1. **Autentikasi Multi-User & Koneksi Supabase SSL (`SRS.TCRM.01-001..004`):** `ConfigLoader` membaca `config.properties` (dikecualikan `.gitignore`), `DatabaseManager` menginisialisasi skema 3NF 4 tabel (`users`, `leads`, `followup_logs`, `lead_attachments`) via JDBC SSL, `LoginDialog` memverifikasi kata sandi ter-hash (`PBKDF2WithHmacSHA256`), serta `MainFrame` menyinkronkan data lewat tombol **Sinkronkan** dan *auto-polling* 30 detik.
-2. **CRUD Prospek B2B & Validasi Ketat (`SRS.TCRM.01-005..010`):** `LeadFormDialog` (`GridBagLayout`) mencatat seluruh atribut termasuk penanggung jawab (`assigned_to`), memperbarui `updated_by` dan `updated_at`, menegakkan `LeadValidator` (`BR-01` s.d. `BR-04`), dan konfirmasi hapus eksplisit yang membersihkan objek foto bukti di bucket Storage sebelum mengeksekusi `DELETE` prospek (`ON DELETE CASCADE` ke `followup_logs` & `lead_attachments`).
+2. **CRUD Prospek B2B & Validasi Ketat (`SRS.TCRM.01-005..010`):** `LeadFormDialog` (`GridBagLayout`) mencatat seluruh atribut termasuk penanggung jawab (`assigned_to`), memperbarui `updated_by` dan `updated_at`, menegakkan `LeadValidator` (`BR-01` s.d. `BR-04`), menyimpan prospek beserta log baru secara atomik dalam satu transaksi JDBC (`saveWithLogs()`), dan konfirmasi hapus *fail-closed* yang membersihkan objek foto bukti di bucket Storage sebelum mengeksekusi `DELETE` prospek (`ON DELETE CASCADE` ke `followup_logs` & `lead_attachments`).
 3. **6 Tahapan Pipeline & Timeline Multi-User (`SRS.TCRM.01-011..014`):** Pelacakan `New Lead` s.d. `Won`/`Lost`, tombol `+ Catat Log Follow-Up Hari Ini` yang menyimpan catatan beridentitas pencatat (`author_id`) ke `followup_logs`, panel pratinjau `JSplitPane`, dan field `blocker_reason`.
 
 ### 1.2 Fitur Prioritas Sedang & Rendah (Two-Tier Storage, Produktivitas, Evaluasi & 2 Fitur AI)
@@ -21,7 +21,7 @@ Pada Versi 2.1 seluruh kebutuhan fungsional monotonik `SRS.TCRM.01-001` s.d. `SR
 2. **Pencarian `ILIKE` & Filter Status (`SRS.TCRM.01-017..018`):** Pencarian *case-insensitive* PostgreSQL `ILIKE` (Perusahaan / PIC / Lokasi) ber-*debounce* 250 ms, filter Status Pipeline, dan **Reset**.
 3. **4 Kartu KPI, Sorotan Merah & Fitur AI #1 Follow-Up Assistant (`SRS.TCRM.01-019..021`):** Kartu ringkasan atas, badge 6 status & sorotan `(Hari Ini)` / `(Lewat)` khusus status aktif (`BR-03`), serta `AiAssistantDialog` (`Bantu Follow-Up (AI)`) yang merangkum konteks riwayat lintas pengguna dalam 2 kalimat dan menyusun draf WhatsApp/Email siap salin (`BR-06` *human-in-the-loop*, dengan template *fallback* bila offline/tanpa API key).
 4. **Sorting Kolom, Evaluasi Closing & Fitur AI #2 Blocker Insight (`SRS.TCRM.01-022..024`):** `TableRowSorter` (komparator numerik kolom ID), `ClosingEvaluationDialog` deterministik (`BR-05`: `Won`, `Lost`, `Closing Rate %`, proyek `Won` belum siap tagih), serta tombol **Analisis Pola Kendala (AI)** yang mengelompokkan penyebab kendala secara semantik + merumuskan 3 rekomendasi aksi strategis.
-5. **Ekspor CSV UTF-8 BOM 17 Kolom (`SRS.TCRM.01-025`):** `CsvExporter.exportToCsv` mengekspor seluruh kolom prospek termasuk `PIC Sales (Pemilik)` & `Diperbarui Oleh` berawalan 3 byte BOM (`0xEF 0xBB 0xBF`) dan *escaping* RFC 4180, dengan pesan ramah bila file dikunci Excel.
+5. **Ekspor CSV UTF-8 BOM 17 Kolom (`SRS.TCRM.01-025`):** `CsvExporter.exportToCsv` mengekspor seluruh kolom prospek termasuk `PIC Sales (Pemilik)` & `Diperbarui Oleh` berawalan 3 byte BOM (`0xEF 0xBB 0xBF`), *escaping* RFC 4180, serta sanitasi *CSV Formula Injection* (`=`, `+`, `-`, `@`, `\t`), dengan pesan ramah bila file dikunci Excel.
 
 ---
 
@@ -41,7 +41,7 @@ Pada Versi 2.1 seluruh kebutuhan fungsional monotonik `SRS.TCRM.01-001` s.d. `SR
 
 ### 3.1 Penyiapan Kredensial (`config.properties`)
 1. Salin `config.example.properties` menjadi `config.properties` pada direktori aplikasi.
-2. Isi `DB_URL` Supabase (sertakan `?sslmode=require&prepareThreshold=0` bila memakai Pooler port `6543`), `DB_USER`, `DB_PASS`, opsional `GEMINI_API_KEY` + `GEMINI_MODEL=gemini-3.5-flash-lite`, serta opsional `supabase.url`, `supabase.key`, dan `supabase.storage.bucket=lead-docs` untuk mengaktifkan unggah/pratinjau foto bukti.
+2. Isi `DB_URL` Supabase (JDBC SSL; `DatabaseManager` otomatis menyuntikkan `prepareThreshold=0` untuk kompatibilitas Pooler port `6543`), `DB_USER`, `DB_PASS`, opsional `GEMINI_API_KEY` + `GEMINI_MODEL=gemini-3.5-flash-lite`, serta opsional `supabase.url`, `supabase.key` (disarankan Supabase Secret / Service Key untuk *private bucket*), dan `supabase.storage.bucket=lead-docs` untuk mengaktifkan unggah/pratinjau foto bukti.
 3. Pastikan berkas `config.properties` **tidak** dimasukkan ke repositori Git (sudah terdaftar di `.gitignore`).
 
 ### 3.2 Build Executable Fat JAR

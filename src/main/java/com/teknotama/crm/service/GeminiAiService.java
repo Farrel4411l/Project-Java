@@ -30,12 +30,12 @@ import java.util.List;
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-008} (AI #1 Handover &amp; Draf), {@code UR.TCRM.01-009} (AI #2 Insight Kendala), {@code NFR.TCRM.01-003} (Graceful Degradation).</li>
  *     <li><b>Traceability SRS:</b>
  *         <ul>
- *             <li>{@code SRS.TCRM.01-020} ({@code UC-06}): AI #1 Follow-Up Assistant — ringkasan 2 kalimat + draf WA/Email siap salin.</li>
- *             <li>{@code SRS.TCRM.01-023} ({@code UC-07}): AI #2 Blocker &amp; Closing Insight — klaster semantik kendala + 3 rekomendasi aksi.</li>
+ *             <li>{@code SRS.TCRM.01-021} ({@code UC-07}): AI #1 Follow-Up Assistant — ringkasan 2 kalimat + draf WA/Email siap salin.</li>
+ *             <li>{@code SRS.TCRM.01-024} ({@code UC-08}): AI #2 Blocker &amp; Closing Insight — klaster semantik kendala + 3 rekomendasi aksi.</li>
  *             <li>Aturan {@code BR-05} (metrik angka tetap di Java) &amp; {@code BR-06} (Human-in-the-Loop, dilarang auto-send).</li>
  *         </ul>
  *     </li>
- *     <li><b>Traceability SDD:</b> Section 3 (Pola 1 Thin-Integration), Section 5.2.2.4, Section 6.4 (Transformasi JSON), Section 8.2 (HTTPS 443).</li>
+ *     <li><b>Traceability SDD:</b> Section 3 (Pola 1 Thin-Integration), Section 5.2.2.4, Section 6.4 (Transformasi JSON), Section 8.3 (HTTPS 443).</li>
  *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
  *         <ul>
  *             <li>{@link HttpClient} bawaan Java 17 untuk request HTTPS POST port 443 dengan timeout 15 detik.</li>
@@ -86,7 +86,7 @@ public class GeminiAiService {
     }
 
     /**
-     * <b>Fitur AI #1 ({@code SRS.TCRM.01-020}, {@code BR-06}):</b> Menggabungkan metadata prospek dan timeline
+     * <b>Fitur AI #1 ({@code SRS.TCRM.01-021}, {@code BR-06}):</b> Menggabungkan metadata prospek dan timeline
      * {@code followup_logs} lintas pengguna untuk menghasilkan ringkasan eksekutif 2 kalimat serta draf pesan
      * WhatsApp dan Email siap salin. Apabila API key kosong, timeout, atau error HTTP, otomatis melakukan
      * <i>graceful degradation</i> ({@code NFR.TCRM.01-003}) ke template manual tanpa melempar exception.
@@ -146,7 +146,7 @@ public class GeminiAiService {
     }
 
     /**
-     * <b>Fitur AI #2 ({@code SRS.TCRM.01-023}, {@code BR-05}, {@code BR-06}):</b> Mengelompokkan catatan
+     * <b>Fitur AI #2 ({@code SRS.TCRM.01-024}, {@code BR-05}, {@code BR-06}):</b> Mengelompokkan catatan
      * {@code blocker_reason} periode terpilih secara semantik (klaster tema + proporsi) serta merumuskan
      * 3 rekomendasi aksi strategis tanpa menyentuh metrik angka deterministik pada {@code ClosingEvaluator}.
      */

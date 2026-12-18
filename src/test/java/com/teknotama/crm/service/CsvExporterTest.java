@@ -94,4 +94,14 @@ class CsvExporterTest {
         assertEquals("\"A, B\"", CsvExporter.escapeCsv("A, B"));
         assertEquals("\"Say \"\"Hi\"\"\"", CsvExporter.escapeCsv("Say \"Hi\""));
     }
+
+    @Test
+    void escapeCsvShouldNeutralizeSpreadsheetFormulaInjectionAndPlusPhoneNumbers() {
+        assertEquals("'=CMD|' /C calc'!A0", CsvExporter.escapeCsv("=CMD|' /C calc'!A0"));
+        assertEquals("'+6281234567890", CsvExporter.escapeCsv("+6281234567890"));
+        assertEquals("'-1+1", CsvExporter.escapeCsv("-1+1"));
+        assertEquals("'@SUM(A1:A2)", CsvExporter.escapeCsv("@SUM(A1:A2)"));
+        assertEquals("'\tTAB", CsvExporter.escapeCsv("\tTAB"));
+        assertEquals("\"'=SUM(A1,B1)\"", CsvExporter.escapeCsv("=SUM(A1,B1)"));
+    }
 }

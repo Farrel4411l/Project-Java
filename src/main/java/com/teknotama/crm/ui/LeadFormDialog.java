@@ -351,29 +351,22 @@ public class LeadFormDialog extends JDialog {
             return;
         }
 
-        // Persistensi ke tabel leads & followup_logs berjalan asinkron melalui SwingWorker.
+        // Persistensi ke tabel leads & followup_logs berjalan atomik dalam satu transaksi JDBC melalui SwingWorker (F-08).
         setSavingState(true);
         SwingWorker<Void, Void> worker = new SwingWorker<>() {
             @Override
             protected Void doInBackground() throws Exception {
-                long leadId;
-                if (existingLead == null) {
-                    Lead inserted = leadDao.insert(lead);
-                    leadId = inserted.getId();
-                } else {
+                if (existingLead != null) {
                     lead.setId(existingLead.getId());
-                    leadDao.update(lead);
-                    leadId = existingLead.getId();
                 }
-                if (logDao != null && !pendingNewLogs.isEmpty()) {
+                if (!pendingNewLogs.isEmpty()) {
                     for (FollowupLog pending : pendingNewLogs) {
-                        pending.setLeadId(leadId);
                         if (pending.getAuthorId() <= 0 && currentUser != null) {
                             pending.setAuthorId(currentUser.getId());
                         }
-                        logDao.insertLog(pending);
                     }
                 }
+                leadDao.saveWithLogs(lead, pendingNewLogs);
                 return null;
             }
 
@@ -382,6 +375,7 @@ public class LeadFormDialog extends JDialog {
                 setSavingState(false);
                 try {
                     get();
+                    pendingNewLogs.clear();
                     saved = true;
                     dispose();
                 } catch (InterruptedException ex) {

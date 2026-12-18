@@ -34,13 +34,13 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
 /**
- * <h2>Dialog Evaluasi Closing Deterministik &amp; Fitur AI #2 Blocker Insight ({@code UC-07})</h2>
+ * <h2>Dialog Evaluasi Closing Deterministik &amp; Fitur AI #2 Blocker Insight ({@code UC-08})</h2>
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 1 — Presentation / Analytics Dialog ({@code com.teknotama.crm.ui}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-006}, {@code UR.TCRM.01-009}, {@code NFR.TCRM.01-003}.</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-022} (evaluasi deterministik), {@code SRS.TCRM.01-023} (AI #2 klaster semantik + 3 rekomendasi),
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-023} (evaluasi deterministik), {@code SRS.TCRM.01-024} (AI #2 klaster semantik + 3 rekomendasi),
  *         Aturan Bisnis {@code BR-05} &amp; {@code BR-06}.</li>
- *     <li><b>Traceability SDD:</b> Section 5.2.1.3 ({@code ClosingEvaluationDialog}), Section 7.2, Section 8.2.</li>
+ *     <li><b>Traceability SDD:</b> Section 5.2.1.3 ({@code ClosingEvaluationDialog}), Section 7.2, Section 8.3.</li>
  *     <li><b>Sintaks &amp; Konsep Java Swing Kunci:</b>
  *         <ul>
  *             <li>{@link GridLayout}{@code (1, 5, 8, 0)} menyusun 5 kartu KPI berjarak merata yang nilai angkanya dihitung
@@ -303,7 +303,7 @@ public class ClosingEvaluationDialog extends JDialog {
                 + buildPeriodLabel(year, month) + " secara semantik.");
     }
 
-    // Menjalankan AI #2 (SRS.TCRM.01-023) secara asinkron di luar EDT; tidak mengubah angka deterministik BR-05.
+    // Menjalankan AI #2 (SRS.TCRM.01-024) secara asinkron di luar EDT; tidak mengubah angka deterministik BR-05.
     private void runAiBlockerInsight() {
         Object yObj = yearCombo.getSelectedItem();
         Integer year = (yObj instanceof Integer i) ? i : null;

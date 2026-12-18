@@ -40,7 +40,7 @@ Berkas `config.properties` **dikecualikan di `.gitignore`** agar kredensial Supa
    supabase.key=YOUR_SUPABASE_SERVICE_OR_ANON_KEY
    supabase.storage.bucket=lead-docs
    ```
-   *(Catatan: parameter `prepareThreshold=0` memastikan kompatibilitas penuh dengan Supabase Transaction/Session Pooler PgBouncer; `GEMINI_API_KEY` dan `supabase.url`/`supabase.key` bersifat opsional—jika dikosongkan, fitur inti CRM & daftar metadata tetap berjalan aman dengan pesan penuntun).*
+   *(Catatan: `DatabaseManager` secara otomatis menyuntikkan `prepareThreshold=0` untuk koneksi PostgreSQL agar kompatibel penuh dengan Supabase Transaction/Session Pooler PgBouncer port `6543` meski lupa ditulis di URL. `GEMINI_API_KEY` bersifat opsional—jika dikosongkan, CRM tetap berjalan normal dalam mode template cadangan. Untuk `supabase.key` pada private bucket `lead-docs`, gunakan Supabase Secret / Service Key agar aplikasi desktop tidak terkena **HTTP 403 RLS violation**—atau tambahkan policy `storage.objects` pada contoh di akhir `data/schema_postgres.sql` bila memakai `anon` / publishable key).*
 2. Saat pertama kali dijalankan terhadap basis data Supabase kosong, `DatabaseManager` otomatis mengeksekusi DDL `schema_postgres.sql` (4 tabel 3NF) dan `PostgresUserDao` membuat 2 akun awal untuk demo multi-user:
    - **Pengguna A:** username `bram` | sandi awal `teknotama123` (`Pak Bram Bravo`)
    - **Pengguna B:** username `marketing_b` | sandi awal `teknotama123` (`Tim Marketing B`)

@@ -12,7 +12,7 @@ import java.util.List;
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 1 — UI Data Model ({@code com.teknotama.crm.ui}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001}, {@code UR.TCRM.01-002}, {@code UR.TCRM.01-009}.</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-003} (tampil kolom termasuk {@code assigned_to}/{@code updated_by}), {@code SRS.TCRM.01-021} (sorting {@code TableRowSorter}).</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-003} (tampil kolom termasuk {@code assigned_to}/{@code updated_by}), {@code SRS.TCRM.01-022} (sorting {@code TableRowSorter}).</li>
  *     <li><b>Traceability SDD:</b> Section 5.2.1.1 ({@code LeadTableModel}), Section 6.2 (Transient Data).</li>
  *     <li><b>Sintaks &amp; Konsep Java Swing Kunci:</b>
  *         <ul>

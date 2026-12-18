@@ -19,7 +19,7 @@ import java.util.List;
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 3 — Data Access Implementation ({@code com.teknotama.crm.dao}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-004}, {@code UR.TCRM.01-008}, {@code NFR.TCRM.01-001}, {@code NFR.TCRM.01-004}.</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-013}, {@code SRS.TCRM.01-020}, {@code UC-03}, {@code UC-06}.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-013}, {@code SRS.TCRM.01-021}, {@code UC-03}, {@code UC-07}.</li>
  *     <li><b>Traceability SDD:</b> Section 4.3 (indeks {@code idx_logs_lead_id(lead_id, log_date DESC)}), Section 5.2.3.2, Section 6.1.1.</li>
  *     <li><b>Sintaks &amp; Konsep Java &amp; SQL Kunci:</b>
  *         {@code INNER JOIN users} mengambil nama penulis ({@code author_name}) dari {@code author_id},

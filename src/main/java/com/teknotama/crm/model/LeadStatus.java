@@ -5,7 +5,7 @@ package com.teknotama.crm.model;
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 3 — Domain Model / Static Enum ({@code com.teknotama.crm.model}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-003}, {@code UR.TCRM.01-008}.</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-011} (tepat 6 tahapan), {@code SRS.TCRM.01-012}, {@code SRS.TCRM.01-019}, {@code BR-02}, {@code BR-03}.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-011} (tepat 6 tahapan), {@code SRS.TCRM.01-012}, {@code SRS.TCRM.01-020}, {@code BR-02}, {@code BR-03}.</li>
  *     <li><b>Traceability SDD:</b> Section 4.2, Section 5.2.3.1, Section 6.1.2 (Static Data), Appendix B.2 (State-Transition Diagram).</li>
  *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
  *         {@code enum} dengan atribut {@code final String label}, konstruktor private implisit,

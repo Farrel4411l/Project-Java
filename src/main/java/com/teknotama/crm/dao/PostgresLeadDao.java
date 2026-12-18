@@ -2,6 +2,7 @@ package com.teknotama.crm.dao;
 
 import com.teknotama.crm.config.DatabaseManager;
 import com.teknotama.crm.model.DocBillingStatus;
+import com.teknotama.crm.model.FollowupLog;
 import com.teknotama.crm.model.Lead;
 import com.teknotama.crm.model.LeadStatus;
 import com.teknotama.crm.model.ServiceCategory;
@@ -23,7 +24,7 @@ import java.util.List;
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 3 — Data Access Implementation ({@code com.teknotama.crm.dao}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001..007}, {@code NFR.TCRM.01-001}, {@code NFR.TCRM.01-004}.</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-003..010}, {@code SRS.TCRM.01-014..017}, {@code UC-01} s.d. {@code UC-05}.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-003..010}, {@code SRS.TCRM.01-014..018}, {@code UC-01} s.d. {@code UC-06}.</li>
  *     <li><b>Traceability SDD:</b> Section 4.2 (17 kolom + 2 FK + 3 indeks), Section 5.2.3.2, Section 6.1.1 (3NF JOIN).</li>
  *     <li><b>Sintaks &amp; Konsep Java &amp; SQL Kunci:</b>
  *         <ul>
@@ -182,8 +183,110 @@ public class PostgresLeadDao implements LeadDao {
     }
 
     @Override
+    public Lead saveWithLogs(Lead lead, List<FollowupLog> newLogs) throws SQLException {
+        String insertLeadSql = """
+                INSERT INTO leads (
+                    company_name, pic_name, email, whatsapp, location,
+                    service_category, status, followup_date, boq_summary,
+                    blocker_reason, doc_status, sales_notes,
+                    assigned_to, updated_by, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+                """;
+        String updateLeadSql = """
+                UPDATE leads
+                SET company_name = ?,
+                    pic_name = ?,
+                    email = ?,
+                    whatsapp = ?,
+                    location = ?,
+                    service_category = ?,
+                    status = ?,
+                    followup_date = ?,
+                    boq_summary = ?,
+                    blocker_reason = ?,
+                    doc_status = ?,
+                    sales_notes = ?,
+                    assigned_to = ?,
+                    updated_by = ?,
+                    updated_at = NOW()
+                WHERE id = ?
+                """;
+        String insertLogSql = """
+                INSERT INTO followup_logs (lead_id, author_id, log_date, note_content, created_at)
+                VALUES (?, ?, ?, ?, NOW())
+                """;
+
+        long originalId = lead.getId();
+        try (Connection conn = databaseManager.getConnection()) {
+            boolean originalAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try {
+                if (originalId <= 0) {
+                    try (PreparedStatement ps = conn.prepareStatement(insertLeadSql, new String[]{"id"})) {
+                        bindLeadFields(ps, lead);
+                        ps.executeUpdate();
+                        try (ResultSet keys = ps.getGeneratedKeys()) {
+                            if (keys.next()) {
+                                Object key = keys.getObject(1);
+                                if (key instanceof Number n) {
+                                    lead.setId(n.longValue());
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    try (PreparedStatement ps = conn.prepareStatement(updateLeadSql)) {
+                        bindLeadFields(ps, lead);
+                        ps.setLong(15, originalId);
+                        ps.executeUpdate();
+                    }
+                }
+
+                if (newLogs != null && !newLogs.isEmpty()) {
+                    try (PreparedStatement logPs = conn.prepareStatement(insertLogSql, new String[]{"id"})) {
+                        for (FollowupLog log : newLogs) {
+                            log.setLeadId(lead.getId());
+                            logPs.setLong(1, lead.getId());
+                            logPs.setLong(2, log.getAuthorId());
+                            LocalDate logDate = log.getLogDate() != null ? log.getLogDate() : LocalDate.now();
+                            logPs.setDate(3, Date.valueOf(logDate));
+                            logPs.setString(4, log.getNoteContent() != null ? log.getNoteContent().trim() : "");
+                            logPs.executeUpdate();
+                            try (ResultSet keys = logPs.getGeneratedKeys()) {
+                                if (keys.next()) {
+                                    Object key = keys.getObject(1);
+                                    if (key instanceof Number n) {
+                                        log.setId(n.longValue());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                conn.commit();
+                return lead;
+            } catch (SQLException | RuntimeException ex) {
+                try {
+                    conn.rollback();
+                } catch (SQLException rollbackEx) {
+                    ex.addSuppressed(rollbackEx);
+                }
+                lead.setId(originalId);
+                throw ex;
+            } finally {
+                try {
+                    conn.setAutoCommit(originalAutoCommit);
+                } catch (SQLException ignored) {
+                    // Koneksi akan segera ditutup oleh try-with-resources
+                }
+            }
+        }
+    }
+
+    @Override
     public boolean delete(long id) throws SQLException {
-        // Penghapusan baris leads akan memicu ON DELETE CASCADE pada seluruh followup_logs miliknya (SDD 6.1.1).
+        // Penghapusan baris leads akan memicu ON DELETE CASCADE pada followup_logs & lead_attachments (SDD 6.1).
         String sql = "DELETE FROM leads WHERE id = ?";
         try (Connection conn = databaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

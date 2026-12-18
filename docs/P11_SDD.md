@@ -26,7 +26,7 @@ SDD v2.1 menerjemahkan seluruh `SRS.TCRM.01-001` s.d. `SRS.TCRM.01-025` menjadi 
 | Kode SRS (`P11_SRS` v2.1) | Prioritas | Modul & Bagian Desain SDD v2.1 |
 | :--- | :---: | :--- |
 | `SRS.TCRM.01-001..004` (Config, Supabase DB, Login, Tabel Sync & Urutan; `UR-001`) | Tinggi | 5.2.4 (`App`, `ConfigLoader`, `DatabaseManager`), 5.2.1 (`LoginDialog`, `MainFrame`), 5.2.3 (`PostgresUserDao`, `PostgresLeadDao`) |
-| `SRS.TCRM.01-005..010` (CRUD, `assigned_to`/`updated_by`, `BR-01..04`, Konfirmasi Hapus & Cleanup; `UR-002`) | Tinggi | 5.2.1 (`LeadFormDialog`), 5.2.2 (`LeadValidator`, `SupabaseStorageService.deleteObject`), 5.2.3 (`Lead`, `PostgresLeadDao`) |
+| `SRS.TCRM.01-005..010` (CRUD, `assigned_to`/`updated_by`, `BR-01..04`, Konfirmasi Hapus & Cleanup; `UR-002`) | Tinggi | 5.2.1 (`LeadFormDialog`), 5.2.2 (`LeadValidator`, `SupabaseStorageService.deleteObject`), 5.2.3 (`Lead`, `PostgresLeadDao.saveWithLogs`) |
 | `SRS.TCRM.01-011..012` (6 Status Pipeline & Tanggal Ketat; `UR-003`) | Tinggi | 5.2.3 (`LeadStatus`), 5.2.2 (`LeadValidator`), Section 6.1 |
 | `SRS.TCRM.01-013` (Log Multi-User `followup_logs` & Pratinjau `JSplitPane`; `UR-004`) | Tinggi | 5.2.3 (`FollowupLog`, `PostgresFollowupLogDao`), 5.2.1 (`MainFrame`, `LeadFormDialog`) |
 | `SRS.TCRM.01-014` (Kendala Kunjungan / `blocker_reason`; `UR-005`) | Tinggi | Section 4.2 (`leads.blocker_reason`), 5.2.1, 5.2.3 |
@@ -37,7 +37,7 @@ SDD v2.1 menerjemahkan seluruh `SRS.TCRM.01-001` s.d. `SRS.TCRM.01-025` menjadi 
 | `SRS.TCRM.01-022..023` (`TableRowSorter` & Evaluasi Closing Deterministik; `UR-009`) | Rendah | 5.2.1 (`TableRowSorter`, `ClosingEvaluationDialog`), 5.2.2 (`ClosingEvaluator`) |
 | `SRS.TCRM.01-024` (**AI #2** Blocker & Closing Insight Semantik; `UR-009`) | Rendah | 5.2.1 (`ClosingEvaluationDialog`), 5.2.2 (`GeminiAiService.analyzeBlockers`), Section 8.3 |
 | `SRS.TCRM.01-025` (Ekspor CSV UTF-8 BOM RFC 4180; `UR-010`) | Rendah | 5.2.2 (`CsvExporter`), Section 6.3 & 8.4 |
-| `NFR.TCRM.01-001..004` (Keamanan SSL/Private Bucket, Lintas OS, Graceful Fallback, Testability) | Tinggi / Sedang / Rendah | Section 3, 5.2.4 (`ConfigLoader`, `PasswordHasher`), 5.2.2, 5.2.3 (4 DAO Interfaces + H2 Test Harness) |
+| `NFR.TCRM.01-001..004` (Keamanan SSL/Private Bucket, Lintas OS, Graceful Fallback, Testability) | Tinggi / Sedang / Rendah | Section 3, 5.2.2 (`PasswordHasher`), 5.2.4 (`ConfigLoader`), 5.2.3 (4 DAO Interfaces + H2 Test Harness) |
 
 ---
 
@@ -45,7 +45,7 @@ SDD v2.1 menerjemahkan seluruh `SRS.TCRM.01-001` s.d. `SRS.TCRM.01-025` menjadi 
 1. **Layer 1 — Presentation / UI (`com.teknotama.crm.ui`):** `LoginDialog`, `MainFrame` (4 KPI, auto-sync 30 dtk, `JSplitPane`), `LeadTableModel`, `LeadFormDialog`, `AttachmentDialog` (daftar lampiran per prospek, unggah foto <= 5 MB, pratinjau Signed URL & hapus anti-*orphan*), `AiAssistantDialog`, `ClosingEvaluationDialog`, `StatusCellRenderer`. Seluruh operasi jaringan berjalan non-blocking via `SwingWorker`.
 2. **Layer 2 — Service, Object Storage & AI (`com.teknotama.crm.service`):** `PasswordHasher` (`PBKDF2WithHmacSHA256`), `LeadValidator`, `ClosingEvaluator` (deterministik `BR-05`), `CsvExporter`, `SupabaseStorageService` (validasi `BR-07`, upload biner HTTPS POST, Signed URL 300 dtk, download pratinjau, & delete objek bucket), serta `GeminiAiService`.
 3. **Layer 3 — Data Access & Model (`com.teknotama.crm.dao` & `.model`):** 4 antarmuka DAO (`UserDao`, `LeadDao`, `FollowupLogDao`, `AttachmentDao`) + 4 implementasi PostgreSQL (`PostgresUserDao`, `PostgresLeadDao`, `PostgresFollowupLogDao`, `PostgresAttachmentDao`) dengan 100% `PreparedStatement`, memetakan 4 POJO (`User`, `Lead`, `FollowupLog`, `LeadAttachment`), 2 DTO AI (`FollowupSuggestion`, `BlockerInsight`), dan 3 enumerasi (`ServiceCategory`, `LeadStatus`, `DocBillingStatus`).
-4. **Layer 4 — Configuration & Supabase Cloud (`com.teknotama.crm` & `.config`):** `App`, `ConfigLoader` (memuat DB, `supabase.url`, `supabase.key`, `supabase.storage.bucket`, `GEMINI_API_KEY` dari `config.properties`), `DatabaseManager` (JDBC SSL & `data/schema_postgres.sql`).
+4. **Layer 4 — Configuration & Bootstrap (`com.teknotama.crm` & `.config`):** `App`, `ConfigLoader` (memuat DB, `supabase.url`, `supabase.key`, `supabase.storage.bucket`, `GEMINI_API_KEY` dari `config.properties`), `DatabaseManager` (JDBC SSL, auto-inject `prepareThreshold=0` & `data/schema_postgres.sql`).
 
 ---
 

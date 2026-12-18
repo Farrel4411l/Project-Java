@@ -88,14 +88,22 @@ public class DatabaseManager {
 
     /**
      * Membuka koneksi JDBC ke basis data PostgreSQL (Supabase Cloud SSL atau H2 PostgreSQL Mode saat testing).
-     * Untuk {@code jdbc:postgresql:}, properti {@code connectTimeout} (10 dtk) &amp; {@code socketTimeout} (15 dtk)
-     * dipasang agar kegagalan jaringan tidak menggantung tanpa batas.
+     * Properti {@code connectTimeout}, {@code socketTimeout}, dan {@code prepareThreshold=0} disuntikkan otomatis
+     * oleh {@link #buildConnectionProperties(String)} untuk keandalan PgBouncer Pooler port 6543.
      */
     public Connection getConnection() throws SQLException {
         String jdbcUrl = configLoader.getDbUrl();
         if (jdbcUrl == null || jdbcUrl.isBlank()) {
             throw new SQLException("DB_URL belum dikonfigurasi pada config.properties.");
         }
+        return DriverManager.getConnection(jdbcUrl, buildConnectionProperties(jdbcUrl));
+    }
+
+    /**
+     * Merakit {@link Properties} koneksi JDBC termasuk {@code prepareThreshold=0}, {@code connectTimeout=10},
+     * dan {@code socketTimeout=15} secara otomatis untuk URL PostgreSQL apabila belum dicantumkan pada URL.
+     */
+    public Properties buildConnectionProperties(String jdbcUrl) {
         Properties props = new Properties();
         if (!configLoader.getDbUser().isEmpty()) {
             props.setProperty("user", configLoader.getDbUser());
@@ -103,15 +111,18 @@ public class DatabaseManager {
         if (!configLoader.getDbPass().isEmpty()) {
             props.setProperty("password", configLoader.getDbPass());
         }
-        if (jdbcUrl.startsWith("jdbc:postgresql:")) {
+        if (jdbcUrl != null && jdbcUrl.startsWith("jdbc:postgresql:")) {
             if (!jdbcUrl.contains("connectTimeout=")) {
                 props.setProperty("connectTimeout", "10");
             }
             if (!jdbcUrl.contains("socketTimeout=")) {
                 props.setProperty("socketTimeout", "15");
             }
+            if (!jdbcUrl.contains("prepareThreshold=")) {
+                props.setProperty("prepareThreshold", "0");
+            }
         }
-        return DriverManager.getConnection(jdbcUrl, props);
+        return props;
     }
 
     /**

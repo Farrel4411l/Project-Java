@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Whitebox unit test untuk {@link ClosingEvaluator} (BR-05, SRS.TCRM.01-020).
+ * Whitebox unit test untuk {@link ClosingEvaluator} (BR-05, SRS.TCRM.01-023).
  */
 class ClosingEvaluatorTest {
 

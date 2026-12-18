@@ -5,8 +5,8 @@ package com.teknotama.crm.model;
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 3 — Domain Model / Static Enum ({@code com.teknotama.crm.model}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-006} (kelengkapan bukti pekerjaan syarat invoicing), {@code UR.TCRM.01-009}, {@code OBS.01-002}.</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-015} (4 status administratif), {@code SRS.TCRM.01-022} (proyek Won menunggu dokumentasi).</li>
- *     <li><b>Traceability SDD:</b> Section 4.2, Section 5.2.3.1, Section 6.1.2 (tanpa upload biner foto/video ke cloud).</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-015} (4 status administratif), {@code SRS.TCRM.01-023} (proyek Won menunggu dokumentasi).</li>
+ *     <li><b>Traceability SDD:</b> Section 4.2, Section 5.2.3.1, Section 6.1.2 (terintegrasi Two-Tier Photo Storage pada {@code lead_attachments}).</li>
  *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
  *         Enum dengan normalisasi kompatibilitas mundur di dalam {@code fromLabel()} agar label versi lama
  *         tetap dapat dibaca aman tanpa melempar exception.</li>

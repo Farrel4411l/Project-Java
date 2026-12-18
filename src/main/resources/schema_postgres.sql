@@ -60,3 +60,30 @@ CREATE TABLE IF NOT EXISTS lead_attachments (
 );
 
 CREATE INDEX IF NOT EXISTS idx_attachments_lead_id ON lead_attachments(lead_id, uploaded_at DESC);
+
+-- =============================================================================
+-- PANDUAN SUPABASE OBJECT STORAGE & RLS POLICY (JALANKAN MANUAL DI SQL EDITOR)
+-- =============================================================================
+-- Catatan: Baris komentar '--' ini diabaikan oleh DatabaseManager agar aman saat
+-- auto-init DDL di H2 test maupun runtime JDBC.
+--
+-- 1. Pastikan private bucket 'lead-docs' berbatas 5 MB dan MIME gambar BR-07:
+--    INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+--    VALUES ('lead-docs', 'lead-docs', false, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp'])
+--    ON CONFLICT (id) DO UPDATE SET
+--        public = EXCLUDED.public,
+--        file_size_limit = EXCLUDED.file_size_limit,
+--        allowed_mime_types = EXCLUDED.allowed_mime_types;
+--
+-- 2. Kebijakan akses Storage (cegah HTTP 403 RLS Violation saat demo):
+--    - Opsi yang direkomendasikan untuk aplikasi desktop internal (Tanpa GoTrue JWT):
+--      Gunakan Supabase Secret Key ('service_role') pada supabase.key di config.properties
+--      lokal (melewati RLS bucket private secara aman tanpa membuka akses publik).
+--    - Opsi alternatif bila terpaksa memakai 'anon' / Publishable Key:
+--      Tambahkan policy eksplisit di Supabase SQL Editor untuk bucket 'lead-docs':
+--      CREATE POLICY "tcrm_lead_docs_rw" ON storage.objects
+--      FOR ALL TO anon, authenticated
+--      USING (bucket_id = 'lead-docs')
+--      WITH CHECK (bucket_id = 'lead-docs');
+--    - Catatan hardening produksi: buat role DB non-superuser berhak DML pada
+--      4 tabel public.* saja untuk DB_USER, dan pindahkan kredensial ke Backend API Fase 2.

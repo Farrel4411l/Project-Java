@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 2 — Deterministic Analytics Service ({@code com.teknotama.crm.service}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-006} (pantau kesiapan dokumen proyek Won), {@code UR.TCRM.01-009} (evaluasi closing bulanan/tahunan).</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-022}, Aturan Bisnis {@code BR-05} (perhitungan angka wajib dilakukan deterministik oleh Java, bukan oleh LLM), {@code UC-07}.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-023}, Aturan Bisnis {@code BR-05} (perhitungan angka wajib dilakukan deterministik oleh Java, bukan oleh LLM), {@code UC-08}.</li>
  *     <li><b>Traceability SDD:</b> Section 5.2.2.3 ({@code ClosingEvaluator}), Section 9 (pemisahan deterministik vs semantik AI).</li>
  *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
  *         <ul>

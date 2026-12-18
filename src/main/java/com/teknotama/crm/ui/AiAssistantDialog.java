@@ -30,12 +30,12 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 /**
- * <h2>Dialog Fitur AI #1 — AI Follow-Up Assistant ({@code UC-06}, {@code BR-06} HITL)</h2>
+ * <h2>Dialog Fitur AI #1 — AI Follow-Up Assistant ({@code UC-07}, {@code BR-06} HITL)</h2>
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 1 — Presentation / AI Dialog ({@code com.teknotama.crm.ui}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-008} (ringkasan handover &amp; draf pesan WA/Email), {@code NFR.TCRM.01-003}.</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-020}, Aturan Bisnis {@code BR-06} (Human-in-the-Loop — tanpa auto-send).</li>
- *     <li><b>Traceability SDD:</b> Section 5.2.1.3 ({@code AiAssistantDialog}), Section 7.2, Section 8.2.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-021}, Aturan Bisnis {@code BR-06} (Human-in-the-Loop — tanpa auto-send).</li>
+ *     <li><b>Traceability SDD:</b> Section 5.2.1.3 ({@code AiAssistantDialog}), Section 7.2, Section 8.3.</li>
  *     <li><b>Sintaks &amp; Konsep Java Swing Kunci:</b>
  *         <ul>
  *             <li>{@link SwingWorker} merangkai dua operasi jaringan secara berurutan di thread latar:

@@ -13,18 +13,19 @@ Pengujian otomatis dijalankan secara *offline* menggunakan **JUnit 5 (Jupiter 5.
 
 | Suite Pengujian | Jenis | Total Test | Lulus | Gagal | Error | Dilewati | Waktu (`clean test`) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `com.teknotama.crm.dao.PostgresDaoIntegrationTest` | Greybox (H2 PG Mode — 4 Tabel) | 6 | 6 | 0 | 0 | 0 | 0.913 s |
-| `com.teknotama.crm.service.ClosingEvaluatorTest` | Whitebox | 3 | 3 | 0 | 0 | 0 | 0.011 s |
-| `com.teknotama.crm.service.CsvExporterTest` | Whitebox | 3 | 3 | 0 | 0 | 0 | 0.022 s |
-| `com.teknotama.crm.service.GeminiAiServiceTest` | Whitebox + Mock HTTP | 4 | 4 | 0 | 0 | 0 | 0.362 s |
-| `com.teknotama.crm.service.LeadValidatorTest` | Whitebox | 13 | 13 | 0 | 0 | 0 | 0.058 s |
-| `com.teknotama.crm.service.PasswordHasherTest` | Whitebox | 2 | 2 | 0 | 0 | 0 | 0.168 s |
-| `com.teknotama.crm.service.SupabaseStorageServiceTest` | Whitebox + Mock HTTP (`BR-07`) | 4 | 4 | 0 | 0 | 0 | 0.066 s |
-| **TOTAL SUITE** | **Whitebox + Greybox** | **35** | **35** | **0** | **0** | **0** | **BUILD SUCCESS (6.522 s)** |
+| `com.teknotama.crm.dao.PostgresDaoIntegrationTest` | Greybox (H2 PG Mode — 4 Tabel) | 8 | 8 | 0 | 0 | 0 | 0.994 s |
+| `com.teknotama.crm.service.ClosingEvaluatorTest` | Whitebox | 3 | 3 | 0 | 0 | 0 | 0.009 s |
+| `com.teknotama.crm.service.CsvExporterTest` | Whitebox | 4 | 4 | 0 | 0 | 0 | 0.026 s |
+| `com.teknotama.crm.service.GeminiAiServiceTest` | Whitebox + Mock HTTP | 4 | 4 | 0 | 0 | 0 | 0.344 s |
+| `com.teknotama.crm.service.LeadValidatorTest` | Whitebox | 13 | 13 | 0 | 0 | 0 | 0.062 s |
+| `com.teknotama.crm.service.PasswordHasherTest` | Whitebox | 2 | 2 | 0 | 0 | 0 | 0.155 s |
+| `com.teknotama.crm.service.SupabaseStorageServiceTest` | Whitebox + Mock HTTP (`BR-07`) | 4 | 4 | 0 | 0 | 0 | 0.060 s |
+| `com.teknotama.crm.ui.MainFrameAntiOrphanTest` | Integration (Anti-Orphan `SRS-010`) | 2 | 2 | 0 | 0 | 0 | 0.130 s |
+| **TOTAL SUITE** | **Whitebox + Greybox + Integration** | **40** | **40** | **0** | **0** | **0** | **BUILD SUCCESS (6.262 s)** |
 
 ---
 
-## 2. Rincian Pengujian Whitebox (JUnit 5 — 29 Test Case Lulus)
+## 2. Rincian Pengujian Whitebox (JUnit 5 — 30 Test Case Lulus)
 
 ### 2.1 `LeadValidatorTest` (13 Test Case — 13 Lulus)
 Menguji seluruh cabang logika aturan bisnis `BR-01` s.d. `BR-04` (`SRS.TCRM.01-006..008`, `011`, `012`) serta status tertutup `LeadStatus.isClosed()`:
@@ -53,11 +54,12 @@ Menguji `SRS.TCRM.01-023` dan `BR-05`:
 2. `closingRateShouldBeZeroWhenNoClosedLeadsExist` — memverifikasi `calculateClosingRate(0, 0)` bernilai `0.0%` dan `calculateClosingRate(3, 1)` = `75.0%`.
 3. `emptyOrNullLeadsShouldReturnZeroMetrics` — daftar kosong/`null` menghasilkan metrik aman tanpa exception.
 
-### 2.4 `CsvExporterTest` (3 Test Case — 3 Lulus)
+### 2.4 `CsvExporterTest` (4 Test Case — 4 Lulus)
 Menguji `SRS.TCRM.01-025`:
 1. `exportShouldWriteUtf8Bom17ColumnsAndEscapeCommasQuotesNewlines` — memverifikasi 3 byte UTF-8 BOM (`0xEF 0xBB 0xBF`), seluruh 17 kolom termasuk `PIC Sales (Pemilik)` & `Diperbarui Oleh`, serta *escaping* RFC 4180 (koma, tanda kutip ganda `""`, newline `\n`).
 2. `exportEmptyListShouldStillWriteHeaderWithBom` — daftar kosong tetap menulis header 17 kolom ber-BOM.
 3. `escapeCsvShouldHandleNullAndPlainStrings` — menangani `null`, string biasa, koma, dan tanda kutip.
+4. `escapeCsvShouldNeutralizeSpreadsheetFormulaInjectionAndPlusPhoneNumbers` — memverifikasi netralisasi awalan `=`, `+` (termasuk nomor WhatsApp `+62...`), `-`, `@`, dan `\t` dengan prefiks `'` untuk mencegah *CSV Formula Injection*.
 
 ### 2.5 `GeminiAiServiceTest` (4 Test Case — 4 Lulus)
 Menguji AI #1 (`SRS.TCRM.01-021`), AI #2 (`SRS.TCRM.01-024`), `BR-06`, dan *graceful degradation* (`NFR.TCRM.01-003`) memakai server HTTP mock lokal:
@@ -75,14 +77,23 @@ Menguji Two-Tier Storage (`SRS.TCRM.01-016`, `UC-05`, `BR-07`, `NFR.TCRM.01-001`
 
 ---
 
-## 3. Rincian Pengujian Greybox (Integrasi 4-Tabel 3NF H2 PostgreSQL Mode — 6 Test Case Lulus)
-Suite `PostgresDaoIntegrationTest` dijalankan terhadap skema riil 4 tabel 3NF `data/schema_postgres.sql` (`users`, `leads`, `followup_logs`, `lead_attachments` + 5 indeks) dalam mode kompatibilitas PostgreSQL (`MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE`):
+## 3. Rincian Pengujian Greybox & Anti-Orphan Integration (10 Test Case Lulus)
+
+### 3.1 `PostgresDaoIntegrationTest` (8 Test Case — 8 Lulus)
+Dijalankan terhadap skema riil 4 tabel 3NF `data/schema_postgres.sql` (`users`, `leads`, `followup_logs`, `lead_attachments` + 5 indeks) dalam mode kompatibilitas PostgreSQL (`MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE`):
 1. `initializeSchemaShouldBeIdempotentAndSeedUsersSafely` — memverifikasi eksekusi berulang `initializeSchema()`, `testConnection()`, dan *seeding* aman Pengguna A (`bram`) & Pengguna B (`marketing_b`) dengan sandi ter-hash (`SRS.TCRM.01-001`, `002`).
 2. `insertAndFindAllShouldOrderPrioritiesAndJoinMultiUserNames` — memverifikasi `JOIN users` menampilkan nama `assigned_to_name` & `updated_by_name` serta urutan prioritas `SRS.TCRM.01-004`.
 3. `updateAndFollowupLogsShouldSupportMultiUserAttributionAndCascadeDelete` — memverifikasi penambahan log kolaboratif Pengguna A & B pada `followup_logs`, pembaruan `updated_by`, serta `ON DELETE CASCADE` saat prospek dihapus (`SRS.TCRM.01-009`, `010`, `013`).
 4. `searchAndFilterShouldUseIlikeAndResistSqlInjection` — memverifikasi `ILIKE` *case-insensitive*, filter status kombinasi, dan ketahanan `PreparedStatement` terhadap payload `'; DROP TABLE leads; --` (`SRS.TCRM.01-017`, `018`, `NFR.TCRM.01-001`).
 5. `leadAttachmentsShouldInsertJoinUsersEnforce5MbCheckAndCascadeOnLeadDelete` — memverifikasi penyisipan & `LEFT JOIN users` pada `lead_attachments`, pemformatan ukuran (`KB`/`MB`), batasan DB `CHECK (file_size_bytes > 0 AND file_size_bytes <= 5242880)`, penghapusan satuan, serta `ON DELETE CASCADE` saat prospek dihapus (`SRS.TCRM.01-010`, `016`, `BR-07`).
 6. `configLoaderShouldLoadPropertiesRejectPlaceholdersAndMaskHost` — memverifikasi penolakan placeholder DB/Gemini/Storage dari `config.example.properties`, pembacaan kredensial valid termasuk `supabase.url` & `supabase.storage.bucket`, serta penyembunyian kata sandi pada `getMaskedDbSummary()`.
+7. `saveWithLogsShouldCommitAtomicallyAndRollbackLeadOnLogFailure` — memverifikasi `PostgresLeadDao.saveWithLogs` menyimpan prospek + batch log secara atomik, dan membatalkan penuh baris induk `leads` (*rollback* ACID) ketika salah satu log gagal agar tidak ada prospek duplikat.
+8. `databaseManagerShouldAutoInjectPrepareThresholdZeroForPostgresUrls` — memverifikasi `DatabaseManager.buildConnectionProperties` menyuntikkan otomatis `prepareThreshold=0`, `connectTimeout=10`, dan `socketTimeout=15` untuk koneksi PgBouncer PostgreSQL.
+
+### 3.2 `MainFrameAntiOrphanTest` (2 Test Case — 2 Lulus)
+Menguji kontrak *fail-closed* anti-*orphan* pada `MainFrame.deleteLeadWithCleanup` (`SRS.TCRM.01-010`, SDD Sec. 6.1.2):
+1. `deleteLeadWithCleanupShouldAbortWhenLeadHasAttachmentsAndStorageUnconfiguredOrFails` — memverifikasi bila prospek masih memiliki lampiran dan Storage belum dikonfigurasi atau HTTP `DELETE` mengembalikan 500, penghapusan prospek dibatalkan sehingga tidak memicu `CASCADE` meninggalkan *orphan file*; hanya setelah HTTP 200 barulah baris `leads` & `lead_attachments` dihapus bersih.
+2. `deleteLeadWithCleanupShouldDeleteLeadDirectlyWhenNoAttachmentsExistEvenIfStorageUnconfigured` — memverifikasi prospek tanpa lampiran tetap dapat dihapus meski Storage belum dikonfigurasi.
 
 ---
 
@@ -96,7 +107,7 @@ Suite `PostgresDaoIntegrationTest` dijalankan terhadap skema riil 4 tabel 3NF `d
 | **BB-03** | `UC-02` | `SRS.TCRM.01-005..008` | Klik `+ Tambah Prospek`, isi data valid & pilih penanggung jawab (`assigned_to`) | Data masuk ke Supabase, dialog tutup, tabel & KPI langsung terbarui | `LeadValidatorTest`, `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
 | **BB-04** | `UC-02` | `SRS.TCRM.01-006..008` | Uji nama perusahaan kosong, kontak kosong/format salah, tanggal `2026-02-30` | Dialog validasi Bahasa Indonesia menolak & form tetap terbuka | `LeadValidatorTest` (13 test) | `[   ] Lulus  [   ] Gagal` |
 | **BB-05** | `UC-03` | `SRS.TCRM.01-009`, `011..015` | Buka ubah data -> ubah status -> tambah `+ Catat Log Follow-Up Hari Ini`, isi kendala & `doc_status` | `updated_by` mencatat pengubah terakhir; `followup_logs` menyimpan kronologi + penulis | `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
-| **BB-06** | `UC-04` | `SRS.TCRM.01-010` | Pilih baris berfoto bukti -> klik `Hapus` -> uji `Tidak` lalu `Ya` | Konfirmasi menyebut nama perusahaan; `Ya` membersihkan objek bucket lalu menghapus prospek (CASCADE) | `PostgresDaoIntegrationTest`, `SupabaseStorageServiceTest` | `[   ] Lulus  [   ] Gagal` |
+| **BB-06** | `UC-04` | `SRS.TCRM.01-010` | Pilih baris berfoto bukti -> klik `Hapus` -> uji `Tidak`, uji Storage gagal (*fail-closed*), lalu uji `Ya` saat Storage aktif | Konfirmasi menyebut nama perusahaan; bila hapus objek bucket gagal, prospek aman tidak terhapus; bila sukses, bucket & DB terhapus bersih | `PostgresDaoIntegrationTest`, `SupabaseStorageServiceTest`, `MainFrameAntiOrphanTest` | `[   ] Lulus  [   ] Gagal` |
 | **BB-07** | `UC-05` | `SRS.TCRM.01-015..016` | Buka `Foto Bukti`, uji unggah `.pdf` / > 5 MB (ditolak `BR-07`), unggah `.jpg/.png` <= 5 MB + caption, klik baris untuk pratinjau Signed URL, lalu `Hapus Lampiran` | File invalid ditolak; foto valid terunggah ke bucket & `lead_attachments`, pratinjau muncul proporsional, hapus membersihkan bucket dulu (anti-*orphan*) | `SupabaseStorageServiceTest`, `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
 | **BB-08** | `UC-06` | `SRS.TCRM.01-017..018` | Ketik kata kunci (Perusahaan/PIC/Lokasi), pilih status, tekan `Reset` | Filter `ILIKE` bekerja real-time dan `Reset` memulihkan daftar penuh | `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
 | **BB-09** | `UC-07` | `SRS.TCRM.01-019..021` | Cek 4 KPI, sorotan merah jatuh tempo (`BR-03`), & klik `Bantu Follow-Up (AI)` (online & offline) | KPI akurat; muncul ringkasan 2 kalimat + draf WA/Email siap salin (`BR-06`) dengan fallback aman | `LeadValidatorTest`, `GeminiAiServiceTest` | `[   ] Lulus  [   ] Gagal` |
@@ -160,7 +171,7 @@ Silakan lingkari atau centang skor **1 (Sangat Tidak Setuju)** hingga **5 (Sanga
 
 | Item Verifikasi | Target | Hasil Pengecekan Lokal (`18 Des 2026`) |
 | :--- | :--- | :--- |
-| Artefak Fat JAR | `target/teknotama-crm.jar` | Terbentuk (`2.718.276` byte, build `18 Des 2026 12:13 WIB`) via `.\mvnw.cmd -q package` |
+| Artefak Fat JAR | `target/teknotama-crm.jar` | Terbentuk (`2.722.736` byte, build `18 Des 2026 12:41 WIB`, v2.1.0) via `.\mvnw.cmd -q package` |
 | Manifest `Main-Class` | `com.teknotama.crm.App` | Terverifikasi di `META-INF/MANIFEST.MF` (`Build-Jdk-Spec: 23`, target release `17`) |
 | Layanan JDBC PostgreSQL | `org.postgresql.Driver` di `META-INF/services/java.sql.Driver` | Terverifikasi utuh bersama `ServicesResourceTransformer`, `gson:2.11.0`, dan `flatlaf:3.5.2` |
 | Resource Skema Cadangan | `/schema_postgres.sql` di dalam JAR | Tersalin dari `src/main/resources/schema_postgres.sql` (4 tabel 3NF) |

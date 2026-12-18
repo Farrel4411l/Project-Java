@@ -7,7 +7,7 @@ import java.time.LocalDate;
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 3 — Domain Model ({@code com.teknotama.crm.model}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-004} (riwayat bertanggal terstruktur per pengguna), {@code UR.TCRM.01-008} (pemasok konteks AI #1).</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-013} (simpan riwayat tanpa menimpa catatan lama), {@code SRS.TCRM.01-020}.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-013} (simpan riwayat tanpa menimpa catatan lama), {@code SRS.TCRM.01-021}.</li>
  *     <li><b>Traceability SDD:</b> Section 4.3 (Tabel {@code followup_logs}), Section 5.2.3.1, Section 6.1.1.</li>
  *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
  *         Penggunaan {@link LocalDate} (API waktu modern Java 8+ tanpa zona jam ambigu untuk kolom {@code DATE})

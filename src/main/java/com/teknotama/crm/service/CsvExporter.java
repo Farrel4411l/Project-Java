@@ -16,14 +16,16 @@ import java.util.List;
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 2 — File Export Service ({@code com.teknotama.crm.service}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-010} (ekspor internal rapi di Microsoft Excel, ref: {@code INT.01-009}).</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-024} (17 kolom termasuk pemilik &amp; pengubah terakhir, awalan UTF-8 BOM + RFC 4180), {@code UC-08}.</li>
- *     <li><b>Traceability SDD:</b> Section 5.2.2.2 ({@code CsvExporter}), Section 6.3 (External Data), Section 8.3 (File System Interface).</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-025} (17 kolom termasuk pemilik &amp; pengubah terakhir, awalan UTF-8 BOM + RFC 4180 + anti Formula Injection), {@code UC-09}.</li>
+ *     <li><b>Traceability SDD:</b> Section 5.2.2.2 ({@code CsvExporter}), Section 6.3 (External Data), Section 8.4 (File System Interface).</li>
  *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
  *         <ul>
  *             <li>Menulis tepat 3 byte UTF-8 BOM ({@code 0xEF, 0xBB, 0xBF}) ke {@link OutputStream} sebelum teks CSV
  *                 agar Microsoft Excel (Windows/macOS) langsung mendeteksi encoding UTF-8 dan memisahkan kolom otomatis.</li>
- *             <li>Escaping RFC 4180 di {@link #escapeCsv(String)}: membungkus nilai berisi koma, kutip ganda, atau baris baru
- *                 dengan tanda kutip ganda serta menggandakan {@code "} menjadi {@code ""}.</li>
+ *             <li>Escaping RFC 4180 + sanitasi <i>CSV Formula Injection</i> di {@link #escapeCsv(String)}: menetralkan awal
+ *                 {@code =}, {@code +}, {@code -}, {@code @}, {@code \t} dengan awalan {@code '} sehingga rumus maupun
+ *                 nomor WhatsApp {@code +62...} aman tidak diubah Excel menjadi notasi ilmiah, lalu membungkus tanda kutip
+ *                 ganda bila berisi koma, kutip ganda, atau baris baru.</li>
  *             <li>Pemisah baris standar CSV {@code "\r\n"} (CRLF).</li>
  *         </ul>
  *     </li>
@@ -116,21 +118,34 @@ public class CsvExporter {
     }
 
     /**
-     * Melakukan escaping field CSV sesuai RFC 4180 (membungkus tanda kutip jika mengandung koma,
+     * Melakukan sanitasi <i>CSV Formula Injection</i> (netralisasi karakter awal {@code =}, {@code +}, {@code -}, {@code @}, {@code \t})
+     * serta escaping field CSV sesuai RFC 4180 (membungkus tanda kutip jika mengandung koma,
      * tanda kutip ganda, atau karakter baris baru, serta menggandakan {@code "} menjadi {@code ""}).
      */
     public static String escapeCsv(String raw) {
         if (raw == null) {
             return "";
         }
-        boolean needsQuote = raw.indexOf(',') >= 0
-                || raw.indexOf('"') >= 0
-                || raw.indexOf('\n') >= 0
-                || raw.indexOf('\r') >= 0;
+        String sanitized = sanitizeFormulaInjection(raw);
+        boolean needsQuote = sanitized.indexOf(',') >= 0
+                || sanitized.indexOf('"') >= 0
+                || sanitized.indexOf('\n') >= 0
+                || sanitized.indexOf('\r') >= 0;
         if (!needsQuote) {
-            return raw;
+            return sanitized;
         }
-        return "\"" + raw.replace("\"", "\"\"") + "\"";
+        return "\"" + sanitized.replace("\"", "\"\"") + "\"";
+    }
+
+    private static String sanitizeFormulaInjection(String value) {
+        if (value.isEmpty()) {
+            return value;
+        }
+        char first = value.charAt(0);
+        if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t') {
+            return "'" + value;
+        }
+        return value;
     }
 
     private void appendRow(StringBuilder sb, String[] columns) {

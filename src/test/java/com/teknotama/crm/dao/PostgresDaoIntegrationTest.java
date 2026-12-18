@@ -25,6 +25,7 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Properties;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -281,5 +282,45 @@ class PostgresDaoIntegrationTest {
         assertNotNull(masked);
         assertTrue(masked.contains("db.example.supabase.co"));
         assertFalse(masked.contains("SuperSecretPass"));
+    }
+
+    @Test
+    void saveWithLogsShouldCommitAtomicallyAndRollbackLeadOnLogFailure() throws SQLException {
+        // Skenario 1: Insert baru + 2 log valid -> semua tersimpan atomik
+        Lead atomicLead = buildLead("PT Atomik Sukses", "Hana", "Jakarta Selatan", LeadStatus.CONTACTED, "2026-12-23", userA.getId(), userA.getId());
+        List<FollowupLog> validLogs = List.of(
+                new FollowupLog(0L, userA.getId(), userA.getDisplayName(), LocalDate.of(2026, 12, 18), "Kirim profil perusahaan"),
+                new FollowupLog(0L, userB.getId(), userB.getDisplayName(), LocalDate.of(2026, 12, 19), "Konfirmasi jadwal survey")
+        );
+        Lead saved = leadDao.saveWithLogs(atomicLead, validLogs);
+        assertTrue(saved.getId() > 0);
+        assertEquals(1, leadDao.findAll().size());
+        assertEquals(2, logDao.findByLeadId(saved.getId()).size());
+
+        // Skenario 2: Log ke-2 melanggar FK author_id (999999) -> seluruh transaksi ROLLBACK (tidak ada lead duplikat)
+        Lead failingLead = buildLead("PT Harus Rollback", "Dodi", "Bandung", LeadStatus.NEW_LEAD, "2026-12-28", userA.getId(), userA.getId());
+        List<FollowupLog> brokenLogs = List.of(
+                new FollowupLog(0L, userA.getId(), userA.getDisplayName(), LocalDate.of(2026, 12, 18), "Log pertama valid"),
+                new FollowupLog(0L, 999999L, "Hantu", LocalDate.of(2026, 12, 19), "Log gagal FK")
+        );
+        assertThrows(SQLException.class, () -> leadDao.saveWithLogs(failingLead, brokenLogs));
+        assertEquals(0L, failingLead.getId(), "ID lead gagal harus kembali ke 0 pasca-rollback");
+        assertEquals(1, leadDao.findAll().size(), "Rollback harus mencegah terciptanya baris lead parsial/duplikat");
+    }
+
+    @Test
+    void databaseManagerShouldAutoInjectPrepareThresholdZeroForPostgresUrls() {
+        String poolerUrlWithoutParam = "jdbc:postgresql://aws-1-eu-west-1.pooler.supabase.com:6543/postgres?sslmode=require";
+        DatabaseManager pgDb = new DatabaseManager(poolerUrlWithoutParam, "postgres.demo", "secret", Paths.get("data", "schema_postgres.sql"));
+        Properties props = pgDb.buildConnectionProperties(poolerUrlWithoutParam);
+        assertEquals("0", props.getProperty("prepareThreshold"));
+        assertEquals("10", props.getProperty("connectTimeout"));
+        assertEquals("15", props.getProperty("socketTimeout"));
+
+        String explicitUrl = poolerUrlWithoutParam + "&prepareThreshold=5&connectTimeout=20";
+        Properties explicitProps = pgDb.buildConnectionProperties(explicitUrl);
+        assertFalse(explicitProps.containsKey("prepareThreshold"));
+        assertFalse(explicitProps.containsKey("connectTimeout"));
+        assertEquals("15", explicitProps.getProperty("socketTimeout"));
     }
 }
