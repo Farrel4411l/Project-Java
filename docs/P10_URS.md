@@ -1,26 +1,26 @@
-# User Requirements Specification (URS) — Versi 2.0
+# User Requirements Specification (URS) — Versi 2.1
 
 **Aplikasi:** Aplikasi Pencatatan Prospek B2B dan Jadwal Follow-Up Proyek IT PT Teknotama Prakarsa Mulia (`TCRM`)  
 **Kode Singkat Proyek:** `TCRM` (*Teknotama CRM*)  
 **Mahasiswa:** Muhammad Farrel Haidar (NIM: 54240178) — S1 Teknik Informatika IBIKKG  
 **Mata Kuliah / Dosen:** Proyek Besar Pemrograman Java — Ir. Muhammad Ihsan Fawzi, S.Kom., M.Kom.  
 **Mitra / Kelompok Pengguna:** Tim Marketing PT Teknotama Prakarsa Mulia — Pengguna A (**Pak Bram Bravo**) & Pengguna B (**Anggota Tim Marketing**)  
-**Arsitektur Target (v2.0):** Java 17+ Desktop Swing (`FlatLaf`) + Supabase PostgreSQL Cloud (JDBC SSL) + Gemini API (2 Fitur AI)  
+**Arsitektur Target (v2.1):** Java 17+ Desktop Swing (`FlatLaf`) + Two-Tier Supabase (PostgreSQL 4 Tabel Metadata + Supabase Storage Private Bucket) + Gemini API (2 Fitur AI)  
 **Repository Target:** https://github.com/Farrel4411l/Project-Java.git  
-**Status Dokumen:** Versi 2.0 Terverifikasi (18 Desember 2026 — Upgrade Multi-User Cloud, Prioritas Monotonik & 2 Fitur AI)
+**Status Dokumen:** Versi 2.1 Terverifikasi (18 Desember 2026 — Penambahan Two-Tier Object Storage Foto Bukti Lapangan & Prioritas Monotonik)
 
 ---
 
 ## 1. Pendahuluan & Profil Pengguna Nyata (Multi-User Tim Marketing)
-Dokumen *User Requirements Specification* (URS) Versi 2.0 ini mendefinisikan kebutuhan bisnis dan kebutuhan operasional pengguna akhir terhadap aplikasi desktop pencatatan prospek B2B PT Teknotama Prakarsa Mulia. Pada Versi 2.0 ini, arsitektur ditingkatkan menjadi basis data online terpusat (**Supabase PostgreSQL**) agar data prospek tersinkronisasi secara *real-time* antara Pengguna A dan Pengguna B, disertai klasifikasi prioritas kebutuhan secara monotonik (`Tinggi`, `Sedang`, `Rendah`) dan dua fitur bantu berbasis kecerdasan buatan (Gemini API) yang tepat guna.
+Dokumen *User Requirements Specification* (URS) Versi 2.1 ini mendefinisikan kebutuhan bisnis dan operasional pengguna akhir terhadap aplikasi desktop pencatatan prospek B2B PT Teknotama Prakarsa Mulia. Versi 2.1 menyempurnakan Versi 2.0 dengan menerapkan standar industri penyimpanan dua lapis (**Two-Tier Storage**: berkas biner foto bukti instalasi disimpan di *private bucket* **Supabase Object Storage**, sedangkan metadata & pointer `storage_path` disimpan di tabel ke-4 PostgreSQL `lead_attachments`), di samping sinkronisasi multi-user *real-time*, klasifikasi prioritas kebutuhan secara monotonik (`Tinggi`, `Sedang`, `Rendah`), dan dua fitur bantu berbasis kecerdasan buatan (Gemini API).
 
 | Atribut | Rincian |
 | :--- | :--- |
 | **Kode Aktor** | `01` (Tim Marketing — Multi-User Sinkron: Pengguna A & Pengguna B) |
 | **Narasumber Utama (Pengguna A)** | **Pak Bram Bravo** — Marketing PT Teknotama Prakarsa Mulia (sekaligus mentor magang mahasiswa) |
-| **Kolaborator (Pengguna B)** | **Anggota Tim Marketing** PT Teknotama Prakarsa Mulia yang berbagi pengelolaan prospek dan follow-up |
+| **Kolaborator (Pengguna B)** | **Anggota Tim Marketing** PT Teknotama Prakarsa Mulia yang berbagi pengelolaan prospek, follow-up, dan verifikasi foto bukti site |
 | **Fokus Layanan Perusahaan** | Infrastruktur jaringan internet, instalasi hotspot/Wi-Fi, dan CCTV |
-| **Model Operasional** | Perusahaan beroperasi secara **virtual** sehingga sinkronisasi basis data online antarperangkat menjadi krusial |
+| **Model Operasional** | Perusahaan beroperasi secara **virtual** sehingga sinkronisasi basis data online dan akses foto bukti antarperangkat menjadi krusial |
 | **Lokasi & Tanggal Wawancara** | Kampus Institut Bisnis dan Informatika Kwik Kian Gie (IBIKKG) — **Selasa, 1 Desember 2026** (Durasi: 09:50) |
 
 ---
@@ -30,26 +30,25 @@ Dokumen *User Requirements Specification* (URS) Versi 2.0 ini mendefinisikan keb
 ### 2.1 Kondisi Saat Ini (As-Is) & Masalah dalam Angka Terverifikasi
 Berdasarkan hasil wawancara langsung dengan Pak Bram Bravo dan observasi proses kerja internal, pengelolaan prospek klien B2B saat ini masih dilakukan secara manual pada **Notes HP** dan percakapan **WhatsApp**:
 - **Sumber Prospek & Skala Proyek:** Seluruh prospek masih mengandalkan relasi dan referensi mulut ke mulut (*word-of-mouth*) tanpa kampanye digital terstruktur (seperti proyek jaringan pabrik di Ciawi), dengan skala pengerjaan umumnya 10–20 titik hotspot/Wi-Fi per lokasi hingga kebutuhan 10 kantor cabang sekaligus.
-- **Volume Deal Aktual:** Rata-rata klien yang berhasil *deal* hanya **5–6 klien per 2–3 bulan** (sekitar **2–3 klien per bulan**).
-- **Volume Prospek Gagal Closing (Loss):** Prospek potensial yang lepas atau gagal *closing* mencapai **20–30 prospek per semester** atau sekitar **4–5 prospek per bulan**.
+- **Volume Deal vs Loss Aktual:** Rata-rata klien berhasil *deal* hanya **5–6 klien per 2–3 bulan** (~2–3 klien/bulan), sementara prospek potensial gagal *closing* (*loss*) mencapai **20–30 prospek per semester** (~4–5 prospek/bulan).
 - **Empat Akar Kendala Utama Proses Manual:**
-  1. Riwayat *follow-up* manual menyebabkan tim sering lupa progres pembicaraan dan mengulang pertanyaan ke klien.
-  2. Data terpisah antaranggota tim yang bekerja secara virtual (Pengguna A dan B tidak melihat pembaruan yang sama).
-  3. Alasan kendala tiap kunjungan/tahapan (*stuck*/*loss*) tidak terdokumentasi untuk evaluasi akhir bulan.
-  4. Status dokumentasi pekerjaan lapangan masih tercecer di WhatsApp sehingga menghambat penagihan (*invoicing*).
+  1. Riwayat *follow-up* manual di Notes HP membuat tim lupa progres dan mengulang pertanyaan ke klien.
+  2. Data terpisah antaranggota tim virtual (Pengguna A & B tidak tersinkronisasi).
+  3. Alasan kendala tiap kunjungan/*loss* tidak terdokumentasi untuk evaluasi akhir bulan.
+  4. Foto bukti pekerjaan lapangan masih tercecer di chat WhatsApp tanpa sistem terpusat maupun penanda status dokumentasi sehingga memperlambat proses penagihan (*invoicing*).
 
-### 2.2 Proses Usulan (To-Be — Desktop Java Swing + Supabase PostgreSQL + 2 Fitur AI)
-Aplikasi desktop lintas platform (**Windows**, **Linux/Ubuntu**, dan **macOS**) berbasis Java 17+ Swing (`FlatLaf`) terhubung langsung ke basis data online **Supabase PostgreSQL** (JDBC SSL) dan **Google Gemini API** (HTTPS 443) untuk:
-- **Sinkronisasi Real-Time Multi-User (Pengguna A <-> B):** Seluruh prospek, penanggung jawab (`assigned_to`), pengubah terakhir (`updated_by`), serta riwayat log (`followup_logs`) tersimpan terpusat di Supabase PostgreSQL.
-- **Pipeline Terstruktur & Validasi Ketat:** Pelacakan 6 tahapan ala Trello/Redmine (`New Lead` s.d. `Won`/`Lost`), validasi bisnis ketat, pencatatan kendala, serta status dokumentasi penagihan.
+### 2.2 Proses Usulan (To-Be — Desktop Java Swing + Two-Tier Supabase + 2 Fitur AI)
+Aplikasi desktop lintas platform (**Windows**, **Linux/Ubuntu**, dan **macOS**) berbasis Java 17+ Swing (`FlatLaf`) terhubung langsung ke cloud Supabase dan Google Gemini API untuk:
+- **Sinkronisasi Cloud Multi-User (Pengguna A <-> B):** Seluruh prospek, penanggung jawab (`assigned_to`), pengubah terakhir (`updated_by`), dan kronologi interaksi (`followup_logs`) tersimpan terpusat di Supabase PostgreSQL.
+- **Two-Tier Storage untuk Dokumentasi Foto Bukti (Best Practice Industri):** Foto bukti survey/instalasi (maks. 5 MB) diunggah ke *private bucket* **Supabase Storage**, sedangkan PostgreSQL (tabel `lead_attachments`) hanya menyimpan alamat (`storage_path`) dan metadata agar database tetap ringan dan tim di kantor dapat meninjau bukti foto dari jauh via *Signed URL*.
 - **Dua Fitur Bantu Gemini AI (Human-in-the-Loop):**
-  1. **AI Follow-Up Assistant** untuk merangkum konteks riwayat lintas pengguna dalam 2 kalimat dan menyusun draf pesan WA/Email siap salin.
-  2. **AI Blocker & Closing Insight** untuk mengelompokkan pola kendala secara semantik dan merumuskan 3 rekomendasi aksi bulanan, sementara metrik angka *closing* tetap dihitung deterministik oleh Java.
+  1. **AI Follow-Up Assistant** untuk ringkasan handover 2 kalimat lintas pengguna + draf pesan WA/Email siap salin.
+  2. **AI Blocker & Closing Insight** untuk klaster semantik kendala + 3 rekomendasi aksi bulanan, sementara metrik angka *closing* tetap dihitung deterministik oleh Java.
 
 ---
 
 ## 3. Metode Pengumpulan Data & Transkrip Referensi Sumber Data
-Pengumpulan kebutuhan pengguna dilakukan melalui dua sumber data untuk menjamin validitas dan keterlacakan (*traceability*) setiap butir kebutuhan: **Data Primer Wawancara Semi-Terstruktur** (`INT.01-001` s.d. `INT.01-010`, Selasa 1 Des 2026) serta **Data Sekunder Observasi** (`OBS`) dan **Telaah Dokumen** (`DOK`).
+Pengumpulan kebutuhan pengguna dilakukan melalui dua sumber data untuk menjamin validitas dan keterlacakan (*traceability*): **Data Primer Wawancara Semi-Terstruktur** (`INT.01-001` s.d. `INT.01-010`, Selasa 1 Des 2026) serta **Data Sekunder Observasi** (`OBS.01-001..002`) dan **Telaah Dokumen** (`DOK.01-001..002`).
 
 ### 3.1 Tabel Transkrip Wawancara Data Primer (1 Pertanyaan = 1 Kode INT)
 | Kode | Pertanyaan Wawancara | Transkrip Jawaban Narasumber (Verbatim) |
@@ -69,44 +68,41 @@ Pengumpulan kebutuhan pengguna dilakukan melalui dua sumber data untuk menjamin 
 | Kode | Jenis & Sumber Data | Ringkasan Temuan / Acuan |
 | :--- | :--- | :--- |
 | `OBS.01-001` | Data Sekunder — Observasi Magang di PT Teknotama Prakarsa Mulia | Pencatatan prospek harian dilakukan manual di Notes HP tanpa urutan prioritas jadwal tindak lanjut dan tanpa sinkronisasi antaranggota tim virtual. |
-| `OBS.01-002` | Data Sekunder — Observasi Alur Operasional Lapangan | Bukti pengerjaan instalasi tersebar pada riwayat obrolan WhatsApp tanpa penanda status apakah dokumen syarat penagihan suatu proyek sudah lengkap atau belum. |
+| `OBS.01-002` | Data Sekunder — Observasi Alur Operasional Lapangan | Foto bukti pengerjaan instalasi tersebar di chat WhatsApp tanpa penyimpanan terpusat maupun penanda status kesiapan penagihan proyek. |
 | `DOK.01-001` | Data Sekunder — Katalog Layanan & Portal Internal PT Teknotama | Standarisasi enam kategori layanan teknis perusahaan (`Fiber Optic & LAN Cat6/Cat6A`; `Server, Rack & Data Center`; `Firewall Security & VPN`; `IP CCTV & Access Control`; `Enterprise Wi-Fi & Heatmap`; `Managed IT & NOC 24/7`) beserta ringkasan BOQ. |
-| `DOK.01-002` | Data Sekunder — Rancangan Proyek 1 Halaman (P9) & Revisi Dosen | Penetapan 6 tahapan pipeline standar, kebutuhan sinkronisasi basis data online multi-user, pemeringkatan prioritas monotonik (`Tinggi -> Sedang -> Rendah`), serta syarat lintas platform Windows, Linux/Ubuntu, dan macOS. |
+| `DOK.01-002` | Data Sekunder — Rancangan P9 & Arahan Dosen Pengampu | Penetapan 6 tahapan pipeline, sinkronisasi cloud multi-user, pemisahan Object Storage & Metadata DB (*best practice* industri), prioritas monotonik (`Tinggi -> Sedang -> Rendah`), serta syarat lintas OS Windows, Linux/Ubuntu, dan macOS. |
 
 ---
 
 ## 4. Spesifikasi Kebutuhan Pengguna (URS) — Prioritas Monotonik
+Seluruh kode kebutuhan mengikuti pola `UR.TCRM.01-001` s.d. `UR.TCRM.01-010` dengan aturan prioritas monotonik ketat: semakin kecil nomor urut kode, semakin tinggi prioritas kebutuhannya (`Tinggi`: 001–005 -> `Sedang`: 006–008 -> `Rendah`: 009–010).
 
-### 4.1 Konvensi Penamaan & Aturan Pengurutan Prioritas
-Setiap butir kebutuhan menggunakan pola standar `UR.TCRM.01-001` s.d. `UR.TCRM.01-010` (`UR` = User Requirement, `NFR` = Non-Functional Requirement, `TCRM` = Teknotama CRM, `01` = Kelompok Pengguna Tim Marketing). Sesuai arahan dosen pengampu, seluruh kode disusun secara **monotonik** berdasarkan tingkat kepentingan: semakin kecil nomor urut kode, semakin tinggi prioritas kebutuhannya (`Tinggi`: 001–005 -> `Sedang`: 006–008 -> `Rendah`: 009–010).
-
-### 4.2 Tabel User Requirements Specification (URS — Kebutuhan Fungsional)
+### 4.1 Tabel User Requirements Specification (URS — Kebutuhan Fungsional)
 | Kode | Prioritas | Deskripsi Kebutuhan Pengguna (Tim Marketing — Pengguna A & B) | Referensi |
 | :--- | :---: | :--- | :--- |
-| `UR.TCRM.01-001` | **Tinggi** | Tim Marketing (Pengguna A & Pengguna B) dapat masuk ke aplikasi (*login*) dan melihat seluruh daftar prospek B2B yang tersinkronisasi secara online melalui Supabase PostgreSQL dalam satu tabel terpusat yang terurut otomatis berdasarkan jadwal *follow-up* terdekat di bagian atas. | `INT.01-003`, `INT.01-007`, `INT.01-008`, `INT.01-010`, `OBS.01-001` |
-| `UR.TCRM.01-002` | **Tinggi** | Tim Marketing dapat melakukan CRUD (tambah, lihat, ubah, dan hapus dengan dialog konfirmasi eksplisit) data prospek B2B (perusahaan, PIC, email, WhatsApp, lokasi/site, kategori layanan, tanggal *follow-up*, BOQ, serta pencatatan penanggung jawab `assigned_to` & pengubah terakhir `updated_by`) dengan validasi input ketat. | `INT.01-001`, `INT.01-004`, `INT.01-008`, `DOK.01-001`, `DOK.01-002` |
-| `UR.TCRM.01-003` | **Tinggi** | Tim Marketing dapat memperbarui dan memantau status tahapan setiap prospek secara terstruktur ala papan kerja Trello/Redmine (`New Lead`, `Contacted`, `Site Survey`, `Quotation`, `Won`, `Lost`) beserta penegakan aturan tanggal *follow-up*. | `INT.01-007`, `INT.01-009`, `DOK.01-002` |
-| `UR.TCRM.01-004` | **Tinggi** | Tim Marketing membutuhkan pencatatan riwayat komunikasi/*follow-up* bertanggal terstruktur per pengguna (tabel relasional `followup_logs` dengan pencatat `author_id`) beserta panel pratinjau cepat agar progres pembicaraan lintas Pengguna A dan B tidak terlupa dan tidak mengulang pertanyaan ke klien. | `INT.01-002`, `INT.01-007`, `INT.01-010` |
-| `UR.TCRM.01-005` | **Tinggi** | Tim Marketing dapat mencatat alasan kendala pada setiap kunjungan atau tahapan (`blocker_reason`) untuk prospek yang tertunda (*stuck*) maupun gagal *closing* (*loss*) sebagai bahan evaluasi. | `INT.01-006`, `INT.01-009`, `INT.01-010` |
-| `UR.TCRM.01-006` | **Sedang** | Tim Marketing membutuhkan informasi dan pencatatan status administratif kelengkapan dokumentasi pekerjaan lapangan (`doc_status`) untuk memantau kesiapan penagihan (*invoicing*) antaranggota tim. | `INT.01-007`, `INT.01-008`, `OBS.01-002` |
-| `UR.TCRM.01-007` | **Sedang** | Tim Marketing dapat mencari prospek secara *real-time* berdasarkan kata kunci (nama perusahaan, nama PIC, atau lokasi/site proyek) serta menyaring daftar prospek berdasarkan status tahapan pipeline. | `INT.01-008`, `INT.01-009`, `DOK.01-002` |
-| `UR.TCRM.01-008` | **Sedang** | Tim Marketing membutuhkan ringkasan 4 kartu KPI cepat (dilengkapi warna badge status & sorotan merah jadwal jatuh tempo) serta **AI Follow-Up Assistant** (berbasis Gemini API) yang merangkum konteks riwayat lintas pengguna dalam 2 kalimat dan menyusun draf pesan *follow-up* WA/Email siap salin (*human-in-the-loop*). | `INT.01-002`, `INT.01-005`, `INT.01-006`, `INT.01-007`, `INT.01-010`, `OBS.01-001` |
-| `UR.TCRM.01-009` | **Rendah** | Tim Marketing membutuhkan ringkasan evaluasi *closing* bulanan/tahunan (`Won`, `Lost`, *closing rate* %, proyek `Won` menunggu dokumentasi), **AI Blocker & Closing Insight Analytics** (pengelompokan pola kendala secara semantik + 3 rekomendasi aksi), serta pengurutan kolom tabel. | `INT.01-005`, `INT.01-006`, `INT.01-009`, `INT.01-010` |
-| `UR.TCRM.01-010` | **Rendah** | Tim Marketing dapat mengekspor daftar prospek ke berkas berformat CSV (UTF-8 BOM) agar dapat langsung dibuka rapi di Microsoft Excel untuk kebutuhan laporan internal perusahaan. | `INT.01-009` |
+| `UR.TCRM.01-001` | **Tinggi** | Tim Marketing (Pengguna A & Pengguna B) dapat masuk ke aplikasi (*login*) dan melihat seluruh daftar prospek B2B yang tersinkronisasi secara online melalui Supabase PostgreSQL dalam satu tabel terpusat terurut otomatis berdasarkan jadwal *follow-up* terdekat di atas. | `INT.01-003`, `INT.01-007`, `INT.01-008`, `INT.01-010`, `OBS.01-001` |
+| `UR.TCRM.01-002` | **Tinggi** | Tim Marketing dapat melakukan CRUD (tambah, lihat, ubah, hapus dengan konfirmasi eksplisit) data prospek B2B lengkap dengan penanggung jawab (`assigned_to`) dan audit pengubah terakhir (`updated_by`) serta validasi input ketat. | `INT.01-001`, `INT.01-004`, `INT.01-008`, `DOK.01-001`, `DOK.01-002` |
+| `UR.TCRM.01-003` | **Tinggi** | Tim Marketing dapat memperbarui dan memantau status tahapan setiap prospek secara terstruktur ala papan kerja Trello/Redmine (`New Lead`, `Contacted`, `Site Survey`, `Quotation`, `Won`, `Lost`) beserta aturan tanggal *follow-up*. | `INT.01-007`, `INT.01-009`, `DOK.01-002` |
+| `UR.TCRM.01-004` | **Tinggi** | Tim Marketing membutuhkan pencatatan riwayat komunikasi/*follow-up* bertanggal terstruktur per pengguna (tabel relasional `followup_logs` dengan pencatat `author_id`) beserta panel pratinjau cepat agar progres pembicaraan lintas Pengguna A dan B tidak terlupa. | `INT.01-002`, `INT.01-007`, `INT.01-010` |
+| `UR.TCRM.01-005` | **Tinggi** | Tim Marketing dapat mencatat alasan kendala pada setiap kunjungan atau tahapan (`blocker_reason`) untuk prospek tertunda (*stuck*) maupun gagal *closing* (*loss*). | `INT.01-006`, `INT.01-009`, `INT.01-010` |
+| `UR.TCRM.01-006` | **Sedang** | Tim Marketing dapat melacak status administratif dokumentasi penagihan (`doc_status`) sekaligus mengunggah, melihat pratinjau dari jauh, dan menghapus foto bukti pekerjaan lapangan (`.jpg/.png/.webp` maks. 5 MB) menggunakan pemisahan penyimpanan dua lapis (berkas biner di Supabase Object Storage, pointer `storage_path` di PostgreSQL `lead_attachments`). | `INT.01-007`, `INT.01-008`, `OBS.01-002`, `DOK.01-002` |
+| `UR.TCRM.01-007` | **Sedang** | Tim Marketing dapat mencari prospek secara *real-time* berdasarkan kata kunci (perusahaan, PIC, lokasi/site) dan menyaring berdasarkan status pipeline. | `INT.01-008`, `INT.01-009`, `DOK.01-002` |
+| `UR.TCRM.01-008` | **Sedang** | Tim Marketing membutuhkan 4 kartu KPI cepat (warna status & sorotan merah jatuh tempo) serta **AI Follow-Up Assistant** (Gemini API) yang merangkum konteks riwayat lintas pengguna dalam 2 kalimat dan menyusun draf pesan WA/Email siap salin (*human-in-the-loop*). | `INT.01-002`, `INT.01-005`, `INT.01-006`, `INT.01-007`, `INT.01-010`, `OBS.01-001` |
+| `UR.TCRM.01-009` | **Rendah** | Tim Marketing membutuhkan Evaluasi Closing bulanan/tahunan deterministik (`Won`, `Lost`, *closing rate* %, proyek `Won` menunggu dokumentasi), **AI Blocker & Closing Insight** (klaster semantik kendala + 3 rekomendasi aksi), serta pengurutan kolom tabel. | `INT.01-005`, `INT.01-006`, `INT.01-009`, `INT.01-010` |
+| `UR.TCRM.01-010` | **Rendah** | Tim Marketing dapat mengekspor daftar prospek ke berkas berformat CSV (UTF-8 BOM) agar langsung rapi dibuka di Microsoft Excel. | `INT.01-009` |
 
-### 4.3 Tabel Kebutuhan Non-Fungsional (NFR — Prioritas Monotonik)
+### 4.2 Tabel Kebutuhan Non-Fungsional (NFR — Prioritas Monotonik)
 | Kode | Prioritas | Kebutuhan Non-Fungsional | Referensi |
 | :--- | :---: | :--- | :--- |
-| `NFR.TCRM.01-001` | **Tinggi** | **Keamanan & Integritas Basis Data Online:** Seluruh koneksi ke Supabase PostgreSQL wajib menggunakan JDBC SSL (`sslmode=require`), 100% `PreparedStatement` (anti SQL injection), *password hashing* pengguna, serta penyimpanan kredensial DB & API key pada berkas eksternal `config.properties` (dikecualikan `.gitignore`). | `DOK.01-002` |
-| `NFR.TCRM.01-002` | **Tinggi** | **Portabilitas Lintas Platform & Fat JAR:** Aplikasi harus berjalan konsisten di Windows 10/11, Linux (Ubuntu), dan macOS menggunakan Java 17+ Swing Layout Manager (0 `setLayout(null)`) dalam satu berkas executable `target/teknotama-crm.jar`. | `DOK.01-002` |
-| `NFR.TCRM.01-003` | **Sedang** | **Ketahanan Layanan (Graceful Degradation) & Kinerja Sync:** Kueri sinkronisasi cloud selesai di bawah 2 detik pada koneksi normal; apabila Gemini API mengalami *timeout* atau batas kuota, seluruh fitur inti CRM (CRUD, sync, KPI, CSV) harus tetap beroperasi penuh tanpa *crash*. | `DOK.01-002` |
-| `NFR.TCRM.01-004` | **Rendah** | **Keterujian & Pemeliharaan:** Arsitektur berlapis 4-tier dengan antarmuka DAO terpisah agar pengujian otomatis JUnit 5 berjalan cepat dan independen tanpa bergantung pada jaringan cloud. | `DOK.01-002` |
+| `NFR.TCRM.01-001` | **Tinggi** | **Keamanan, Privasi & Pemisahan Penyimpanan:** Koneksi PostgreSQL wajib JDBC SSL (`sslmode=require`), 100% `PreparedStatement`, password hashing `PBKDF2`, foto bukti disimpan pada *private bucket* Supabase Storage (diakses via *Signed URL* sementara, 0 kolom `BYTEA` di DB), dan seluruh kredensial (`DB_*`, `GEMINI_API_KEY`, `supabase.url/key`) berada di `config.properties` yang dikecualikan `.gitignore`. | `DOK.01-002` |
+| `NFR.TCRM.01-002` | **Tinggi** | **Portabilitas Lintas Platform & Fat JAR:** Berjalan konsisten di Windows 10/11, Linux (Ubuntu), dan macOS menggunakan Java 17+ Swing Layout Manager (`0` `setLayout(null)`) dalam satu *executable* `target/teknotama-crm.jar`. | `DOK.01-002` |
+| `NFR.TCRM.01-003` | **Sedang** | **Ketahanan Layanan (Graceful Degradation) & Kinerja:** Sync cloud < 2 detik; unggah/pratinjau foto dan panggilan Gemini API berjalan non-blocking via `SwingWorker` dengan fallback ramah apabila API Gemini atau konfigurasi Storage tidak aktif. | `DOK.01-002` |
+| `NFR.TCRM.01-004` | **Rendah** | **Keterujian & Pemeliharaan:** Arsitektur berlapis 4-tier dengan 4 kontrak DAO terpisah sehingga pengujian JUnit 5 berjalan cepat dan independen tanpa jaringan cloud. | `DOK.01-002` |
 
 ---
 
 ## 5. Batasan Tegas Ruang Lingkup (Di Luar Lingkup)
-Meskipun Versi 2.0 telah mendukung basis data online Supabase PostgreSQL dan dua fitur bantu Gemini AI, fitur-fitur berikut tetap secara tegas berada **di luar lingkup** aplikasi desktop Java `TCRM` (dan diposisikan sebagai Fase 2 / modul web terpisah):
-1. **Modul Digital Marketing, Web Scraping & AI Auto-Prospecting** (`INT.01-001`, `INT.01-003`): Pencarian calon klien baru secara otomatis (*Sales Intelligence* / *Google Maps scraping*), optimasi SEO, dan kampanye iklan berada di luar lingkup karena termasuk ranah pemasaran *top-of-funnel* dan tunduk pada kepatuhan UU No. 27 Tahun 2022 (UU PDP).
-2. **Pengiriman Pesan Otomatis / Auto-Blasting Tanpa Tinjauan Manusia** (`INT.01-002`): Aplikasi tidak mengirim email SMTP atau pesan WhatsApp API secara otomatis tanpa kendali pengguna guna mencegah pemblokiran akun dan spam. Fitur AI #1 bersifat *human-in-the-loop* (menghasilkan draf siap salin untuk ditinjau dan dikirim manual oleh Marketing).
-3. **Aplikasi Mobile/Web & Unggah File Foto/Video Biner ke Cloud Storage** (`INT.01-008`): Akses berbasis aplikasi mobile/web serta unggah media foto/video menyerupai Google Drive berada di luar lingkup; aplikasi mengelola pelacakan status administratif dokumentasi penagihan (`doc_status`).
-4. **Generator Presentasi Eksternal PPT/PDF** (`INT.01-009`): Pembuatan slide PowerPoint dan dokumen PDF presentasi rapat manajemen tahunan berada di luar lingkup (fokus ekspor internal pada CSV UTF-8 BOM siap buka di Microsoft Excel).
+1. **Modul Digital Marketing, Web Scraping & AI Auto-Prospecting (`INT.01-001`, `INT.01-003`):** Pencarian calon klien baru secara otomatis (*Sales Intelligence*), SEO, dan kampanye iklan berada di luar lingkup desktop CRM dan diposisikan sebagai Fase 2 terpisah dengan kepatuhan UU PDP.
+2. **Pengiriman Pesan Otomatis / Auto-Blasting Tanpa Tinjauan Manusia (`INT.01-002`):** Aplikasi tidak mengirim email SMTP/WhatsApp otomatis guna mencegah spam dan pemblokiran nomor; AI #1 bekerja secara *human-in-the-loop* (draf siap salin).
+3. **Aplikasi Mobile/Web & Streaming Video Berukuran Besar (`INT.01-008`):** Akses aplikasi mobile/web serta unggah/streaming berkas video berdurasi panjang berada di luar lingkup; **v2.1 memfokuskan penyimpanan media cloud pada foto bukti lapangan (`.jpg`, `.png`, `.webp` maks. 5 MB) melalui arsitektur Two-Tier Storage**.
+4. **Generator Presentasi Eksternal PPT/PDF (`INT.01-009`):** Pembuatan slide PowerPoint dan dokumen PDF presentasi rapat manajemen tahunan berada di luar lingkup (fokus ekspor internal pada CSV UTF-8 BOM siap Excel).

@@ -3,14 +3,17 @@ package com.teknotama.crm;
 import com.formdev.flatlaf.FlatLightLaf;
 import com.teknotama.crm.config.ConfigLoader;
 import com.teknotama.crm.config.DatabaseManager;
+import com.teknotama.crm.dao.AttachmentDao;
 import com.teknotama.crm.dao.FollowupLogDao;
 import com.teknotama.crm.dao.LeadDao;
+import com.teknotama.crm.dao.PostgresAttachmentDao;
 import com.teknotama.crm.dao.PostgresFollowupLogDao;
 import com.teknotama.crm.dao.PostgresLeadDao;
 import com.teknotama.crm.dao.PostgresUserDao;
 import com.teknotama.crm.dao.UserDao;
 import com.teknotama.crm.model.User;
 import com.teknotama.crm.service.GeminiAiService;
+import com.teknotama.crm.service.SupabaseStorageService;
 import com.teknotama.crm.ui.LoginDialog;
 import com.teknotama.crm.ui.MainFrame;
 
@@ -29,12 +32,12 @@ import java.awt.GraphicsEnvironment;
 import java.util.concurrent.ExecutionException;
 
 /**
- * <h2>Entry Point Aplikasi Desktop — Teknotama B2B CRM (TCRM) v2.0</h2>
+ * <h2>Entry Point Aplikasi Desktop — Teknotama B2B CRM (TCRM) v2.1</h2>
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 4 — Configuration &amp; Bootstrap ({@code com.teknotama.crm}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001} (login &amp; sinkronisasi Supabase), {@code NFR.TCRM.01-001..003} (konfigurasi aman, portabilitas, respons UI).</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-001} (inisialisasi konfigurasi &amp; 3 tabel 3NF), {@code SRS.TCRM.01-002} (alur Login), {@code UC-01}.</li>
- *     <li><b>Traceability SDD:</b> Section 3 (Arsitektur 4-Tier), Section 5.2.4.1 (Bootstrap &amp; FlatLaf), Section 7.2 (Alur Navigasi UI).</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-001} (inisialisasi konfigurasi &amp; 4 tabel 3NF), {@code SRS.TCRM.01-002} (alur Login), {@code SRS.TCRM.01-016} (Two-Tier Storage), {@code UC-01}.</li>
+ *     <li><b>Traceability SDD:</b> Section 3 (Arsitektur 4-Tier &amp; Two-Tier Storage), Section 5.2.4, Section 7.2 (Alur Navigasi UI).</li>
  *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
  *         {@code public final class} + konstruktor {@code private} (mencegah instansiasi kelas utilitas startup),
  *         {@code GraphicsEnvironment.isHeadless()} (deteksi mode CLI/server tanpa monitor),
@@ -67,25 +70,29 @@ public final class App {
             return;
         }
 
-        // Langkah 3: Instansiasi komponen Layer 4 -> Layer 3 (DAO) -> Layer 2 (AI Service) berbasis antarmuka (SDD 5.2).
+        // Langkah 3: Instansiasi komponen Layer 4 -> Layer 3 (DAO) -> Layer 2 (AI & Storage Service) berbasis antarmuka (SDD 5.2).
         DatabaseManager databaseManager = new DatabaseManager(configLoader);
         UserDao userDao = new PostgresUserDao(databaseManager);
         LeadDao leadDao = new PostgresLeadDao(databaseManager);
         FollowupLogDao logDao = new PostgresFollowupLogDao(databaseManager);
+        AttachmentDao attachmentDao = new PostgresAttachmentDao(databaseManager);
         GeminiAiService aiService = new GeminiAiService(configLoader);
+        SupabaseStorageService storageService = new SupabaseStorageService(configLoader);
 
         // Guard mode headless (berguna untuk smoke test CLI/CI tanpa display grafis).
         if (GraphicsEnvironment.isHeadless()) {
-            System.out.println("Teknotama B2B CRM (TCRM) v2.0 siap dengan target: " + databaseManager.getDisplayTarget());
+            System.out.println("Teknotama B2B CRM (TCRM) v2.1 siap dengan target: " + databaseManager.getDisplayTarget());
             return;
         }
 
         // Langkah 4: Seluruh komponen Swing WAJIB dibuat & dimanipulasi pada Event Dispatch Thread (EDT).
-        SwingUtilities.invokeLater(() -> initializeAndLaunch(databaseManager, userDao, leadDao, logDao, aiService));
+        SwingUtilities.invokeLater(() -> initializeAndLaunch(
+                databaseManager, userDao, leadDao, logDao, attachmentDao, aiService, storageService
+        ));
     }
 
     /**
-     * Menampilkan dialog loading non-blocking sambil menyiapkan skema 3NF Supabase PostgreSQL
+     * Menampilkan dialog loading non-blocking sambil menyiapkan skema 3NF 4-tabel Supabase PostgreSQL
      * dan akun pengguna default pada thread terpisah menggunakan {@link SwingWorker}.
      */
     private static void initializeAndLaunch(
@@ -93,7 +100,9 @@ public final class App {
             UserDao userDao,
             LeadDao leadDao,
             FollowupLogDao logDao,
-            GeminiAiService aiService
+            AttachmentDao attachmentDao,
+            GeminiAiService aiService,
+            SupabaseStorageService storageService
     ) {
         // Dialog progress sementara menggunakan BorderLayout (bebas absolute positioning).
         JDialog connectingDialog = new JDialog((java.awt.Frame) null, "Menghubungkan ke Supabase Cloud...", false);
@@ -101,7 +110,7 @@ public final class App {
         JPanel panel = new JPanel(new BorderLayout(8, 8));
         panel.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
         panel.setPreferredSize(new Dimension(380, 95));
-        panel.add(new JLabel("Menyiapkan koneksi & skema 3NF Supabase PostgreSQL..."), BorderLayout.NORTH);
+        panel.add(new JLabel("Menyiapkan koneksi & skema 4 tabel Supabase PostgreSQL..."), BorderLayout.NORTH);
         JProgressBar bar = new JProgressBar();
         bar.setIndeterminate(true);
         panel.add(bar, BorderLayout.CENTER);
@@ -126,7 +135,7 @@ public final class App {
                 try {
                     // get() memicu ExecutionException bila terjadi SQLException di doInBackground().
                     get();
-                    openLoginAndMainFrame(databaseManager, userDao, leadDao, logDao, aiService);
+                    openLoginAndMainFrame(databaseManager, userDao, leadDao, logDao, attachmentDao, aiService, storageService);
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
                 } catch (ExecutionException ex) {
@@ -156,7 +165,9 @@ public final class App {
             UserDao userDao,
             LeadDao leadDao,
             FollowupLogDao logDao,
-            GeminiAiService aiService
+            AttachmentDao attachmentDao,
+            GeminiAiService aiService,
+            SupabaseStorageService storageService
     ) {
         LoginDialog loginDialog = new LoginDialog(null, userDao, databaseManager.getDisplayTarget());
         User authenticated = loginDialog.authenticate();
@@ -168,10 +179,14 @@ public final class App {
                 leadDao,
                 userDao,
                 logDao,
+                attachmentDao,
                 aiService,
+                storageService,
                 databaseManager,
                 () -> SwingUtilities.invokeLater(
-                        () -> openLoginAndMainFrame(databaseManager, userDao, leadDao, logDao, aiService)
+                        () -> openLoginAndMainFrame(
+                                databaseManager, userDao, leadDao, logDao, attachmentDao, aiService, storageService
+                        )
                 )
         );
         frame.setVisible(true);
@@ -187,7 +202,7 @@ public final class App {
 
                 Langkah penyiapan:
                 1. Salin config.example.properties menjadi config.properties di direktori aplikasi.
-                2. Isi DB_URL (sslmode=require&prepareThreshold=0), DB_USER, DB_PASS, dan GEMINI_API_KEY.
+                2. Isi DB_URL (sslmode=require&prepareThreshold=0), DB_USER, DB_PASS, GEMINI_API_KEY, serta opsional supabase.url & supabase.key untuk fitur Foto Bukti.
                 3. Jalankan ulang aplikasi java -jar target/teknotama-crm.jar.
                 """;
         System.out.println(msg);

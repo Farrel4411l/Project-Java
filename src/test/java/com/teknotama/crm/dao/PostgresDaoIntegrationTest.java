@@ -5,6 +5,7 @@ import com.teknotama.crm.config.DatabaseManager;
 import com.teknotama.crm.model.DocBillingStatus;
 import com.teknotama.crm.model.FollowupLog;
 import com.teknotama.crm.model.Lead;
+import com.teknotama.crm.model.LeadAttachment;
 import com.teknotama.crm.model.LeadStatus;
 import com.teknotama.crm.model.ServiceCategory;
 import com.teknotama.crm.model.User;
@@ -19,7 +20,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
@@ -30,12 +30,14 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Greybox integration test untuk {@link DatabaseManager}, {@link ConfigLoader}, {@link PostgresUserDao},
- * {@link PostgresLeadDao}, dan {@link PostgresFollowupLogDao} menggunakan basis data H2 in-memory
- * dalam PostgreSQL compatibility mode terhadap skema riil 3NF {@code data/schema_postgres.sql}.
+ * {@link PostgresLeadDao}, {@link PostgresFollowupLogDao}, dan {@link PostgresAttachmentDao}
+ * menggunakan basis data H2 in-memory dalam PostgreSQL compatibility mode terhadap skema riil 4-tabel 3NF
+ * {@code data/schema_postgres.sql}.
  */
 class PostgresDaoIntegrationTest {
 
@@ -46,6 +48,7 @@ class PostgresDaoIntegrationTest {
     private PostgresUserDao userDao;
     private PostgresLeadDao leadDao;
     private PostgresFollowupLogDao logDao;
+    private PostgresAttachmentDao attachmentDao;
     private User userA;
     private User userB;
 
@@ -59,6 +62,7 @@ class PostgresDaoIntegrationTest {
         userDao = new PostgresUserDao(databaseManager);
         leadDao = new PostgresLeadDao(databaseManager);
         logDao = new PostgresFollowupLogDao(databaseManager);
+        attachmentDao = new PostgresAttachmentDao(databaseManager);
 
         userDao.seedDefaultUsersIfEmpty();
         userA = userDao.findByUsername("bram").orElseThrow();
@@ -175,6 +179,65 @@ class PostgresDaoIntegrationTest {
     }
 
     @Test
+    void leadAttachmentsShouldInsertJoinUsersEnforce5MbCheckAndCascadeOnLeadDelete() throws SQLException {
+        Lead lead = leadDao.insert(buildLead("PT Bukti Site", "Rina", "Ciawi", LeadStatus.WON, "", userA.getId(), userA.getId()));
+
+        LeadAttachment att1 = attachmentDao.insert(new LeadAttachment(
+                lead.getId(),
+                userA.getId(),
+                "foto_survey_1.jpg",
+                "image/jpeg",
+                2048L,
+                "lead-docs",
+                "leads/" + lead.getId() + "/uuid1_foto_survey_1.jpg",
+                "Tiang hotspot gedung A"
+        ));
+        LeadAttachment att2 = attachmentDao.insert(new LeadAttachment(
+                lead.getId(),
+                userB.getId(),
+                "rack_noc_2.png",
+                "image/png",
+                3L * 1024L * 1024L,
+                "lead-docs",
+                "leads/" + lead.getId() + "/uuid2_rack_noc_2.png",
+                "Instalasi switch core"
+        ));
+
+        assertTrue(att1.getId() > 0);
+        assertTrue(att2.getId() > att1.getId());
+
+        List<LeadAttachment> list = attachmentDao.findByLeadId(lead.getId());
+        assertEquals(2, list.size());
+        assertEquals("rack_noc_2.png", list.get(0).getFileName());
+        assertEquals("Tim Marketing B", list.get(0).getUploadedByName());
+        assertEquals("3.00 MB", list.get(0).getFormattedSize());
+        assertEquals("Pak Bram Bravo", list.get(1).getUploadedByName());
+        assertEquals("2.0 KB", list.get(1).getFormattedSize());
+
+        // Constraint CHECK (file_size_bytes > 0 AND file_size_bytes <= 5242880) di DB
+        LeadAttachment zeroSize = new LeadAttachment(
+                lead.getId(), userA.getId(), "nol.jpg", "image/jpeg", 0L,
+                "lead-docs", "leads/" + lead.getId() + "/nol.jpg", ""
+        );
+        assertThrows(SQLException.class, () -> attachmentDao.insert(zeroSize));
+
+        LeadAttachment over5Mb = new LeadAttachment(
+                lead.getId(), userA.getId(), "jumbo.jpg", "image/jpeg", 5_242_881L,
+                "lead-docs", "leads/" + lead.getId() + "/jumbo.jpg", ""
+        );
+        assertThrows(SQLException.class, () -> attachmentDao.insert(over5Mb));
+
+        // Hapus satu lampiran langsung
+        assertTrue(attachmentDao.delete(att1.getId()));
+        assertFalse(attachmentDao.delete(99999L));
+        assertEquals(1, attachmentDao.findByLeadId(lead.getId()).size());
+
+        // Hapus lead induk wajib men-cascade penghapusan sisa baris metadata di lead_attachments
+        assertTrue(leadDao.delete(lead.getId()));
+        assertTrue(attachmentDao.findByLeadId(lead.getId()).isEmpty());
+    }
+
+    @Test
     void configLoaderShouldLoadPropertiesRejectPlaceholdersAndMaskHost() throws IOException {
         Path placeholderFile = tempDir.resolve("example.properties");
         Files.writeString(placeholderFile, """
@@ -182,10 +245,17 @@ class PostgresDaoIntegrationTest {
                 DB_USER=postgres.YOUR_PROJECT_REF
                 DB_PASS=YOUR_SUPABASE_DB_PASSWORD
                 GEMINI_API_KEY=YOUR_GEMINI_API_KEY
+                supabase.url=https://YOUR_PROJECT_REF.supabase.co
+                supabase.key=YOUR_SUPABASE_SERVICE_OR_ANON_KEY
+                supabase.storage.bucket=lead-docs
                 """, StandardCharsets.UTF_8);
         ConfigLoader exampleCfg = new ConfigLoader(placeholderFile);
         assertFalse(exampleCfg.hasDatabaseConfig());
         assertEquals(Optional.empty(), exampleCfg.getGeminiApiKey());
+        assertFalse(exampleCfg.hasSupabaseStorageConfig());
+        assertEquals(Optional.empty(), exampleCfg.getSupabaseUrl());
+        assertEquals(Optional.empty(), exampleCfg.getSupabaseKey());
+        assertEquals("lead-docs", exampleCfg.getSupabaseStorageBucket());
 
         Path validFile = tempDir.resolve("real.properties");
         Files.writeString(validFile, """
@@ -194,12 +264,19 @@ class PostgresDaoIntegrationTest {
                 DB_PASS=SuperSecretPass!
                 GEMINI_API_KEY=demo-key-123
                 GEMINI_MODEL=gemini-3.5-flash-lite
+                supabase.url=https://demo.supabase.co/
+                supabase.key=anon-demo-key
+                supabase.storage.bucket=custom-bucket
                 """, StandardCharsets.UTF_8);
         ConfigLoader validCfg = new ConfigLoader(validFile);
         assertTrue(validCfg.hasDatabaseConfig());
         assertEquals("demo-key-123", validCfg.getGeminiApiKey().orElseThrow());
         assertEquals("gemini-3.5-flash-lite", validCfg.getGeminiModel());
         assertEquals("gemini-3.5-flash-lite", exampleCfg.getGeminiModel());
+        assertTrue(validCfg.hasSupabaseStorageConfig());
+        assertEquals("https://demo.supabase.co", validCfg.getSupabaseUrl().orElseThrow());
+        assertEquals("anon-demo-key", validCfg.getSupabaseKey().orElseThrow());
+        assertEquals("custom-bucket", validCfg.getSupabaseStorageBucket());
         String masked = validCfg.getMaskedDbSummary();
         assertNotNull(masked);
         assertTrue(masked.contains("db.example.supabase.co"));

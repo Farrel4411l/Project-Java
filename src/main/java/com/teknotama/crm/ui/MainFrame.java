@@ -1,16 +1,19 @@
 package com.teknotama.crm.ui;
 
 import com.teknotama.crm.config.DatabaseManager;
+import com.teknotama.crm.dao.AttachmentDao;
 import com.teknotama.crm.dao.FollowupLogDao;
 import com.teknotama.crm.dao.LeadDao;
 import com.teknotama.crm.dao.UserDao;
 import com.teknotama.crm.model.FollowupLog;
 import com.teknotama.crm.model.Lead;
+import com.teknotama.crm.model.LeadAttachment;
 import com.teknotama.crm.model.LeadStatus;
 import com.teknotama.crm.model.User;
 import com.teknotama.crm.service.CsvExporter;
 import com.teknotama.crm.service.GeminiAiService;
 import com.teknotama.crm.service.LeadValidator;
+import com.teknotama.crm.service.SupabaseStorageService;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -59,13 +62,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * <h2>Jendela Utama Aplikasi Teknotama B2B CRM (TCRM) Versi 2.0</h2>
+ * <h2>Jendela Utama Aplikasi Teknotama B2B CRM (TCRM) Versi 2.1</h2>
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 1 — Main Presentation Frame ({@code com.teknotama.crm.ui}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001} s.d. {@code UR.TCRM.01-010}, {@code NFR.TCRM.01-002}, {@code NFR.TCRM.01-003}.</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-003}, {@code 004}, {@code 010}, {@code 013}, {@code 016..021}, {@code 024};
- *         mencakup alur seluruh Use Case {@code UC-01} s.d. {@code UC-08}.</li>
- *     <li><b>Traceability SDD:</b> Section 5.2.1.1 ({@code MainFrame}), Section 7.1 (Layout Manager), Section 7.2 &amp; 7.3.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-003}, {@code 004}, {@code 010}, {@code 013}, {@code 016..022}, {@code 025};
+ *         mencakup alur seluruh Use Case {@code UC-01} s.d. {@code UC-09} termasuk Two-Tier Photo Evidence ({@code AttachmentDialog}).</li>
+ *     <li><b>Traceability SDD:</b> Section 5.2.1 ({@code MainFrame}), Section 6.1.2 (Anti-Orphan Cleanup), Section 7.1–7.3.</li>
  *     <li><b>Sintaks &amp; Konsep Java Swing Kunci:</b>
  *         <ul>
  *             <li>Hierarki Layout Manager ({@link BorderLayout}, {@link BoxLayout}, {@link GridLayout}, {@link FlowLayout},
@@ -90,7 +93,9 @@ public class MainFrame extends JFrame {
     private final LeadDao leadDao;
     private final UserDao userDao;
     private final FollowupLogDao logDao;
+    private final AttachmentDao attachmentDao;
     private final GeminiAiService aiService;
+    private final SupabaseStorageService storageService;
     private final DatabaseManager databaseManager;
     private final Runnable onLogoutCallback;
 
@@ -105,7 +110,7 @@ public class MainFrame extends JFrame {
     private final JLabel kpiWonValue = new JLabel("0");
     private final JLabel kpiOverdueValue = new JLabel("0");
 
-    private final JTextField searchField = new JTextField(18);
+    private final JTextField searchField = new JTextField(14);
     private final JComboBox<Object> statusFilterCombo = new JComboBox<>();
     private final JTextArea detailPreviewArea = new JTextArea(6, 40);
     private final JLabel statusBarLabel = new JLabel();
@@ -126,16 +131,20 @@ public class MainFrame extends JFrame {
             LeadDao leadDao,
             UserDao userDao,
             FollowupLogDao logDao,
+            AttachmentDao attachmentDao,
             GeminiAiService aiService,
+            SupabaseStorageService storageService,
             DatabaseManager databaseManager,
             Runnable onLogoutCallback
     ) {
-        super("Teknotama CRM (TCRM) v2.0 — Multi-User Supabase & Gemini AI");
+        super("Teknotama CRM (TCRM) v2.1 — Two-Tier Supabase & Gemini AI");
         this.currentUser = currentUser;
         this.leadDao = leadDao;
         this.userDao = userDao;
         this.logDao = logDao;
+        this.attachmentDao = attachmentDao;
         this.aiService = aiService;
+        this.storageService = storageService;
         this.databaseManager = databaseManager;
         this.onLogoutCallback = onLogoutCallback;
 
@@ -207,7 +216,7 @@ public class MainFrame extends JFrame {
         JLabel titleLabel = new JLabel("Pencatatan Prospek B2B & Jadwal Follow-Up — PT Teknotama Prakarsa Mulia");
         titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 17f));
         JLabel subtitleLabel = new JLabel(
-                "Arsitektur v2.0: Sinkronisasi Multi-User Supabase PostgreSQL + 2 Fitur Gemini AI (BR-06 HITL)"
+                "Arsitektur v2.1: Sinkronisasi Multi-User Two-Tier Supabase (PostgreSQL + Object Storage) + 2 Fitur Gemini AI"
         );
         subtitleLabel.setForeground(new Color(90, 102, 118));
         titleBox.add(titleLabel, BorderLayout.NORTH);
@@ -373,7 +382,7 @@ public class MainFrame extends JFrame {
         filterPanel.add(statusFilterCombo);
         filterPanel.add(resetButton);
 
-        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0));
         JButton addButton = new JButton("+ Tambah Prospek");
         addButton.setFont(addButton.getFont().deriveFont(Font.BOLD));
         addButton.addActionListener(e -> openAddDialog());
@@ -383,6 +392,9 @@ public class MainFrame extends JFrame {
 
         JButton deleteButton = new JButton("Hapus");
         deleteButton.addActionListener(e -> deleteSelectedLead());
+
+        JButton photoButton = new JButton("Foto Bukti");
+        photoButton.addActionListener(e -> openAttachmentDialog());
 
         JButton aiFollowupButton = new JButton("Bantu Follow-Up (AI)");
         aiFollowupButton.setFont(aiFollowupButton.getFont().deriveFont(Font.BOLD));
@@ -397,6 +409,7 @@ public class MainFrame extends JFrame {
         actionPanel.add(addButton);
         actionPanel.add(editButton);
         actionPanel.add(deleteButton);
+        actionPanel.add(photoButton);
         actionPanel.add(aiFollowupButton);
         actionPanel.add(evalButton);
         actionPanel.add(exportButton);
@@ -589,6 +602,36 @@ public class MainFrame extends JFrame {
         worker.execute();
     }
 
+    private void openAttachmentDialog() {
+        Lead selected = getSelectedLead();
+        if (selected == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Pilih satu baris prospek pada tabel terlebih dahulu untuk mengelola Foto Bukti.",
+                    "Tidak Ada Baris Dipilih",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+        if (attachmentDao == null || storageService == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Layanan penyimpanan Foto Bukti belum terhubung.",
+                    "Layanan Tidak Tersedia",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return;
+        }
+
+        AttachmentDialog dialog = new AttachmentDialog(this, selected, currentUser, attachmentDao, storageService);
+        modalOpen.set(true);
+        try {
+            dialog.setVisible(true);
+        } finally {
+            modalOpen.set(false);
+        }
+    }
+
     private void openAiFollowupAssistant() {
         Lead selected = getSelectedLead();
         if (selected == null) {
@@ -656,7 +699,7 @@ public class MainFrame extends JFrame {
             choice = JOptionPane.showConfirmDialog(
                     this,
                     "Apakah Anda yakin ingin menghapus data prospek:\n\"" + selected.getCompanyName() + "\"?\n"
-                            + "Seluruh riwayat follow-up terkait juga akan dihapus. Tindakan ini tidak dapat dibatalkan.",
+                            + "Seluruh riwayat follow-up dan foto bukti terkait juga akan dihapus. Tindakan ini tidak dapat dibatalkan.",
                     "Konfirmasi Hapus Prospek",
                     JOptionPane.YES_NO_OPTION,
                     JOptionPane.WARNING_MESSAGE
@@ -666,10 +709,19 @@ public class MainFrame extends JFrame {
         }
 
         if (choice == JOptionPane.YES_OPTION) {
-            syncIndicatorLabel.setText("Menghapus prospek...");
+            syncIndicatorLabel.setText("Menghapus prospek & membersihkan storage...");
             SwingWorker<Boolean, Void> worker = new SwingWorker<>() {
                 @Override
                 protected Boolean doInBackground() throws Exception {
+                    // Best-effort hapus objek di Supabase Storage sebelum DELETE lead memicu CASCADE di DB (SRS.TCRM.01-010).
+                    if (attachmentDao != null && storageService != null) {
+                        List<LeadAttachment> attachments = attachmentDao.findByLeadId(selected.getId());
+                        for (LeadAttachment att : attachments) {
+                            if (att.getStoragePath() != null && !att.getStoragePath().isBlank()) {
+                                storageService.deleteObject(att.getStoragePath());
+                            }
+                        }
+                    }
                     return leadDao.delete(selected.getId());
                 }
 

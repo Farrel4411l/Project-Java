@@ -1,4 +1,4 @@
--- Skema Basis Data Relasional 3NF Teknotama B2B CRM (TCRM) Versi 2.0
+-- Skema Basis Data Relasional 3NF Teknotama B2B CRM (TCRM) Versi 2.1 (4 Tabel 3NF + Two-Tier Storage Metadata)
 -- Target: Supabase PostgreSQL 15+ (idempoten)
 
 CREATE TABLE IF NOT EXISTS users (
@@ -45,3 +45,18 @@ CREATE TABLE IF NOT EXISTS followup_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_logs_lead_id ON followup_logs(lead_id, log_date DESC);
+
+CREATE TABLE IF NOT EXISTS lead_attachments (
+    id SERIAL PRIMARY KEY,
+    lead_id INTEGER NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+    uploaded_by INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    file_name VARCHAR(255) NOT NULL,
+    mime_type VARCHAR(100) NOT NULL,
+    file_size_bytes BIGINT NOT NULL CHECK (file_size_bytes > 0 AND file_size_bytes <= 5242880),
+    storage_bucket VARCHAR(80) NOT NULL DEFAULT 'lead-docs',
+    storage_path VARCHAR(500) UNIQUE NOT NULL,
+    caption VARCHAR(255),
+    uploaded_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_attachments_lead_id ON lead_attachments(lead_id, uploaded_at DESC);

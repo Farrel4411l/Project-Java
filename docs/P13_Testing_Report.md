@@ -1,4 +1,4 @@
-# Laporan Pengujian, UAT & Packaging Final — Pertemuan 13 (Versi 2.0)
+# Laporan Pengujian, UAT & Packaging Final — Pertemuan 13 (Versi 2.1)
 
 **Aplikasi:** Aplikasi Pencatatan Prospek B2B dan Jadwal Follow-Up Proyek IT PT Teknotama Prakarsa Mulia (`TCRM`)  
 **Mahasiswa:** Muhammad Farrel Haidar (NIM: 54240178) — S1 Teknik Informatika, IBIKKG  
@@ -9,21 +9,22 @@
 ---
 
 ## 1. Ringkasan Eksekusi Pengujian Otomatis (`.\mvnw.cmd clean test` & `package`)
-Pengujian otomatis dijalankan secara *offline* menggunakan **JUnit 5 (Jupiter 5.10.3)**, **H2 Database Engine 2.3.232** (`MODE=PostgreSQL`), dan **JDK HTTP Mock Server** (`com.sun.net.httpserver.HttpServer`) melalui **Maven Surefire Plugin 3.3.1** pada **JDK 23.0.2** dengan target kompilasi **Java 17** (`18 Des 2026`):
+Pengujian otomatis dijalankan secara *offline* menggunakan **JUnit 5 (Jupiter 5.10.3)**, **H2 Database Engine 2.3.232** (`MODE=PostgreSQL` untuk 4 tabel 3NF), dan **JDK HTTP Mock Server** (`com.sun.net.httpserver.HttpServer`) melalui **Maven Surefire Plugin 3.3.1** pada **JDK 23.0.2** dengan target kompilasi **Java 17** (`18 Des 2026`):
 
 | Suite Pengujian | Jenis | Total Test | Lulus | Gagal | Error | Dilewati | Waktu (`clean test`) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `com.teknotama.crm.dao.PostgresDaoIntegrationTest` | Greybox (H2 PG Mode) | 5 | 5 | 0 | 0 | 0 | 1.233 s |
+| `com.teknotama.crm.dao.PostgresDaoIntegrationTest` | Greybox (H2 PG Mode — 4 Tabel) | 6 | 6 | 0 | 0 | 0 | 0.913 s |
 | `com.teknotama.crm.service.ClosingEvaluatorTest` | Whitebox | 3 | 3 | 0 | 0 | 0 | 0.011 s |
 | `com.teknotama.crm.service.CsvExporterTest` | Whitebox | 3 | 3 | 0 | 0 | 0 | 0.022 s |
-| `com.teknotama.crm.service.GeminiAiServiceTest` | Whitebox + Mock HTTP | 4 | 4 | 0 | 0 | 0 | 0.474 s |
-| `com.teknotama.crm.service.LeadValidatorTest` | Whitebox | 13 | 13 | 0 | 0 | 0 | 0.069 s |
-| `com.teknotama.crm.service.PasswordHasherTest` | Whitebox | 2 | 2 | 0 | 0 | 0 | 0.235 s |
-| **TOTAL SUITE** | **Whitebox + Greybox** | **30** | **30** | **0** | **0** | **0** | **BUILD SUCCESS (8.667 s)** |
+| `com.teknotama.crm.service.GeminiAiServiceTest` | Whitebox + Mock HTTP | 4 | 4 | 0 | 0 | 0 | 0.362 s |
+| `com.teknotama.crm.service.LeadValidatorTest` | Whitebox | 13 | 13 | 0 | 0 | 0 | 0.058 s |
+| `com.teknotama.crm.service.PasswordHasherTest` | Whitebox | 2 | 2 | 0 | 0 | 0 | 0.168 s |
+| `com.teknotama.crm.service.SupabaseStorageServiceTest` | Whitebox + Mock HTTP (`BR-07`) | 4 | 4 | 0 | 0 | 0 | 0.066 s |
+| **TOTAL SUITE** | **Whitebox + Greybox** | **35** | **35** | **0** | **0** | **0** | **BUILD SUCCESS (6.522 s)** |
 
 ---
 
-## 2. Rincian Pengujian Whitebox (JUnit 5 — 25 Test Case Lulus)
+## 2. Rincian Pengujian Whitebox (JUnit 5 — 29 Test Case Lulus)
 
 ### 2.1 `LeadValidatorTest` (13 Test Case — 13 Lulus)
 Menguji seluruh cabang logika aturan bisnis `BR-01` s.d. `BR-04` (`SRS.TCRM.01-006..008`, `011`, `012`) serta status tertutup `LeadStatus.isClosed()`:
@@ -43,56 +44,64 @@ Menguji seluruh cabang logika aturan bisnis `BR-01` s.d. `BR-04` (`SRS.TCRM.01-0
 
 ### 2.2 `PasswordHasherTest` (2 Test Case — 2 Lulus)
 Menguji `NFR.TCRM.01-001` (`PBKDF2WithHmacSHA256`):
-1. `hashAndVerifyShouldWorkWithSaltedPbkdf2` — memverifikasi hash tidak menyimpan plaintext, salt acak menghasilkan keluaran unik untuk sandi sama, serta verifikasi constant-time menolak sandi salah, kosong, maupun hash rusak.
+1. `hashAndVerifyShouldWorkWithSaltedPbkdf2` — memverifikasi hash tidak menyimpan plaintext, salt acak menghasilkan keluaran unik untuk sandi sama, serta verifikasi *constant-time* menolak sandi salah, kosong, maupun hash rusak.
 2. `hashBlankOrNullShouldThrow` — mencegah pembuatan hash untuk kata sandi kosong/`null`.
 
 ### 2.3 `ClosingEvaluatorTest` (3 Test Case — 3 Lulus)
-Menguji `SRS.TCRM.01-022` dan `BR-05`:
+Menguji `SRS.TCRM.01-023` dan `BR-05`:
 1. `evaluateByPeriodShouldFilterMonthlyYearlyAllAndCalculateClosingRate` — memverifikasi `evaluateByPeriod` & `filterByPeriod` bulanan (`YYYY-MM`), tahunan (`YYYY`), semua periode, rumus deterministik `Closing Rate (%)`, proyek `Won` menunggu dokumentasi, serta peringkat `blocker_reason`.
 2. `closingRateShouldBeZeroWhenNoClosedLeadsExist` — memverifikasi `calculateClosingRate(0, 0)` bernilai `0.0%` dan `calculateClosingRate(3, 1)` = `75.0%`.
 3. `emptyOrNullLeadsShouldReturnZeroMetrics` — daftar kosong/`null` menghasilkan metrik aman tanpa exception.
 
 ### 2.4 `CsvExporterTest` (3 Test Case — 3 Lulus)
-Menguji `SRS.TCRM.01-024`:
+Menguji `SRS.TCRM.01-025`:
 1. `exportShouldWriteUtf8Bom17ColumnsAndEscapeCommasQuotesNewlines` — memverifikasi 3 byte UTF-8 BOM (`0xEF 0xBB 0xBF`), seluruh 17 kolom termasuk `PIC Sales (Pemilik)` & `Diperbarui Oleh`, serta *escaping* RFC 4180 (koma, tanda kutip ganda `""`, newline `\n`).
 2. `exportEmptyListShouldStillWriteHeaderWithBom` — daftar kosong tetap menulis header 17 kolom ber-BOM.
 3. `escapeCsvShouldHandleNullAndPlainStrings` — menangani `null`, string biasa, koma, dan tanda kutip.
 
 ### 2.5 `GeminiAiServiceTest` (4 Test Case — 4 Lulus)
-Menguji AI #1 (`SRS.TCRM.01-020`), AI #2 (`SRS.TCRM.01-023`), `BR-06`, dan *graceful degradation* (`NFR.TCRM.01-003`) memakai server HTTP mock lokal:
-1. `generateFollowupDraftShouldParseMockGeminiResponseAndIncludeLogsInPrompt` — memverifikasi payload prompt memuat konteks `followup_logs` penulis Pengguna B serta parsing JSON Gemini (termasuk stripping code-fence) menjadi `FollowupSuggestion`.
+Menguji AI #1 (`SRS.TCRM.01-021`), AI #2 (`SRS.TCRM.01-024`), `BR-06`, dan *graceful degradation* (`NFR.TCRM.01-003`) memakai server HTTP mock lokal:
+1. `generateFollowupDraftShouldParseMockGeminiResponseAndIncludeLogsInPrompt` — memverifikasi payload prompt memuat konteks `followup_logs` penulis Pengguna B serta parsing JSON Gemini menjadi `FollowupSuggestion`.
 2. `generateFollowupDraftShouldSkipGeminiThinkingPartAndUseFinalAnswerPart` — memverifikasi parser melewati bagian `"thought": true` pada model Gemini 3.x dan mengekstrak bagian jawaban JSON akhir.
 3. `generateFollowupDraftShouldGracefullyFallbackWhenApiKeyMissingOrHttpError` — memverifikasi tanpa `GEMINI_API_KEY` atau saat HTTP 429, sistem tetap menghasilkan ringkasan & template draf manual tanpa crash.
 4. `analyzeBlockersShouldParseClustersAndHandleEmptyOrServerFailure` — memverifikasi parsing klaster semantik + 3 rekomendasi aksi, penanganan daftar kendala kosong, serta fallback aman saat HTTP 500.
 
+### 2.6 `SupabaseStorageServiceTest` (4 Test Case — 4 Lulus — BARU v2.1)
+Menguji Two-Tier Storage (`SRS.TCRM.01-016`, `UC-05`, `BR-07`, `NFR.TCRM.01-001`, `NFR.TCRM.01-003`) memakai server HTTP mock lokal:
+1. `validateImageFileShouldAcceptValidExtensionsAndRejectInvalidOrOversized` — memverifikasi penerimaan ekstensi `.jpg`, `.jpeg`, `.png`, `.webp` (*case-insensitive*) serta penolakan `.pdf`, berkas 0 byte, berkas tidak ada, dan berkas `5.242.881` byte (> 5 MB, `BR-07`).
+2. `buildStoragePathShouldSanitizeTraversalAndSpecialCharacters` — memverifikasi sanitasi `../../etc/passwd foto survey #1 (Ciawi).PNG` menjadi jalur aman `leads/{id}/{uuid}_...` tanpa *path traversal* maupun spasi.
+3. `uploadImageShouldSendSupabaseHeadersAndFallbackGracefullyWhenUnconfigured` — memverifikasi *graceful degradation* saat `supabase.url`/`supabase.key` masih placeholder serta pengiriman header autentikasi `apikey`, `Authorization: Bearer`, `Content-Type`, dan `x-upsert: false` via HTTP POST.
+4. `signedUrlDownloadAndDeleteShouldParseJsonAndHandleHttpErrors` — memverifikasi `createSignedUrl` (`{"expiresIn":300}`), pengunduhan byte gambar via `downloadBytesFromUrl`, penghapusan objek `DELETE` (200 & 404 idempoten), serta penanganan error HTTP 500 secara ramah.
+
 ---
 
-## 3. Rincian Pengujian Greybox (Integrasi 3NF H2 PostgreSQL Mode — 5 Test Case Lulus)
-Suite `PostgresDaoIntegrationTest` dijalankan terhadap skema riil 3NF `data/schema_postgres.sql` (`users`, `leads`, `followup_logs` + 4 indeks) dalam mode kompatibilitas PostgreSQL (`MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE`):
+## 3. Rincian Pengujian Greybox (Integrasi 4-Tabel 3NF H2 PostgreSQL Mode — 6 Test Case Lulus)
+Suite `PostgresDaoIntegrationTest` dijalankan terhadap skema riil 4 tabel 3NF `data/schema_postgres.sql` (`users`, `leads`, `followup_logs`, `lead_attachments` + 5 indeks) dalam mode kompatibilitas PostgreSQL (`MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE`):
 1. `initializeSchemaShouldBeIdempotentAndSeedUsersSafely` — memverifikasi eksekusi berulang `initializeSchema()`, `testConnection()`, dan *seeding* aman Pengguna A (`bram`) & Pengguna B (`marketing_b`) dengan sandi ter-hash (`SRS.TCRM.01-001`, `002`).
 2. `insertAndFindAllShouldOrderPrioritiesAndJoinMultiUserNames` — memverifikasi `JOIN users` menampilkan nama `assigned_to_name` & `updated_by_name` serta urutan prioritas `SRS.TCRM.01-004`.
 3. `updateAndFollowupLogsShouldSupportMultiUserAttributionAndCascadeDelete` — memverifikasi penambahan log kolaboratif Pengguna A & B pada `followup_logs`, pembaruan `updated_by`, serta `ON DELETE CASCADE` saat prospek dihapus (`SRS.TCRM.01-009`, `010`, `013`).
-4. `searchAndFilterShouldUseIlikeAndResistSqlInjection` — memverifikasi `ILIKE` *case-insensitive*, filter status kombinasi, dan ketahanan `PreparedStatement` terhadap payload `'; DROP TABLE leads; --` (`SRS.TCRM.01-016`, `017`, `NFR.TCRM.01-001`).
-5. `configLoaderShouldLoadPropertiesRejectPlaceholdersAndMaskHost` — memverifikasi penolakan placeholder `config.example.properties`, pembacaan kredensial valid, serta penyembunyian kata sandi pada `getMaskedDbSummary()`.
+4. `searchAndFilterShouldUseIlikeAndResistSqlInjection` — memverifikasi `ILIKE` *case-insensitive*, filter status kombinasi, dan ketahanan `PreparedStatement` terhadap payload `'; DROP TABLE leads; --` (`SRS.TCRM.01-017`, `018`, `NFR.TCRM.01-001`).
+5. `leadAttachmentsShouldInsertJoinUsersEnforce5MbCheckAndCascadeOnLeadDelete` — memverifikasi penyisipan & `LEFT JOIN users` pada `lead_attachments`, pemformatan ukuran (`KB`/`MB`), batasan DB `CHECK (file_size_bytes > 0 AND file_size_bytes <= 5242880)`, penghapusan satuan, serta `ON DELETE CASCADE` saat prospek dihapus (`SRS.TCRM.01-010`, `016`, `BR-07`).
+6. `configLoaderShouldLoadPropertiesRejectPlaceholdersAndMaskHost` — memverifikasi penolakan placeholder DB/Gemini/Storage dari `config.example.properties`, pembacaan kredensial valid termasuk `supabase.url` & `supabase.storage.bucket`, serta penyembunyian kata sandi pada `getMaskedDbSummary()`.
 
 ---
 
-## 4. Matriks Pengujian Blackbox (`SRS.TCRM.01-001` s.d. `SRS.TCRM.01-024`)
+## 4. Matriks Pengujian Blackbox (`SRS.TCRM.01-001` s.d. `SRS.TCRM.01-025`)
 > **Catatan Kejujuran Pengujian:** Kolom *Cakupan Otomatis / CLI* mencatat verifikasi nyata JUnit 5 & peluncuran JAR; kolom *Hasil Demo GUI* dibiarkan **KOSONG SIAP ISI** untuk demonstrasi langsung bersama Pak Bram Bravo & Tim Marketing.
 
 | ID | Use Case | Kode SRS | Skenario & Input Uji | Hasil yang Diharapkan | Cakupan Otomatis / CLI | Hasil Demo GUI (Siap Isi) |
 | :---: | :---: | :--- | :--- | :--- | :--- | :---: |
-| **BB-01** | `UC-01` | `SRS.TCRM.01-001` | Jalankan JAR tanpa `config.properties`, lalu dengan `config.properties` ke Supabase | Tanpa config: pesan panduan muncul aman; dengan config: DDL 3 tabel terbentuk idempoten | Smoke test `java -jar` & `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
+| **BB-01** | `UC-01` | `SRS.TCRM.01-001` | Jalankan JAR tanpa `config.properties`, lalu dengan `config.properties` ke Supabase | Tanpa config: pesan panduan muncul aman; dengan config: DDL 4 tabel terbentuk idempoten | Smoke test `java -jar` & `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
 | **BB-02** | `UC-01` | `SRS.TCRM.01-002..004` | Login sebagai `bram`, lalu tambah/ubah data & buka pada akun `marketing_b` | Autentikasi berhasil, sinkronisasi cloud & urutan aktif terdekat -> `Won`/`Lost` | `PostgresDaoIntegrationTest`, `PasswordHasherTest` | `[   ] Lulus  [   ] Gagal` |
 | **BB-03** | `UC-02` | `SRS.TCRM.01-005..008` | Klik `+ Tambah Prospek`, isi data valid & pilih penanggung jawab (`assigned_to`) | Data masuk ke Supabase, dialog tutup, tabel & KPI langsung terbarui | `LeadValidatorTest`, `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
 | **BB-04** | `UC-02` | `SRS.TCRM.01-006..008` | Uji nama perusahaan kosong, kontak kosong/format salah, tanggal `2026-02-30` | Dialog validasi Bahasa Indonesia menolak & form tetap terbuka | `LeadValidatorTest` (13 test) | `[   ] Lulus  [   ] Gagal` |
 | **BB-05** | `UC-03` | `SRS.TCRM.01-009`, `011..015` | Buka ubah data -> ubah status -> tambah `+ Catat Log Follow-Up Hari Ini`, isi kendala & `doc_status` | `updated_by` mencatat pengubah terakhir; `followup_logs` menyimpan kronologi + penulis | `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
-| **BB-06** | `UC-04` | `SRS.TCRM.01-010` | Pilih baris -> klik `Hapus` -> uji `Tidak` lalu `Ya` | Konfirmasi menyebut nama perusahaan; `Ya` menghapus prospek & cascade logs | `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
-| **BB-07** | `UC-05` | `SRS.TCRM.01-016..017` | Ketik kata kunci (Perusahaan/PIC/Lokasi), pilih status, tekan `Reset` | Filter `ILIKE` bekerja real-time dan `Reset` memulihkan daftar penuh | `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
-| **BB-08** | `UC-06` | `SRS.TCRM.01-018..019` | Uji 4 kartu KPI, warna 6 status, dan tanggal jatuh tempo hari ini/lewat (`BR-03`) | KPI akurat; sorotan merah hanya muncul pada status aktif | `LeadValidatorTest` (`BR-03`) | `[   ] Lulus  [   ] Gagal` |
-| **BB-09** | `UC-06` | `SRS.TCRM.01-020` | Pilih baris berlog -> klik `Bantu Follow-Up (AI)` (online & tanpa API key) | Muncul ringkasan 2 kalimat + draf WA/Email siap salin (`BR-06`); fallback aman jika offline | `GeminiAiServiceTest` | `[   ] Lulus  [   ] Gagal` |
-| **BB-10** | `UC-07` | `SRS.TCRM.01-021..023` | Urutkan kolom tabel, buka `Evaluasi Closing`, klik `Analisis Pola Kendala (AI)` | `Closing Rate %` deterministik tidak berubah; AI menghasilkan klaster + 3 rekomendasi | `ClosingEvaluatorTest`, `GeminiAiServiceTest` | `[   ] Lulus  [   ] Gagal` |
-| **BB-11** | `UC-08` | `SRS.TCRM.01-024` | Klik `Ekspor CSV`, buka di Microsoft Excel (dan uji file terkunci Excel) | Berkas CSV UTF-8 BOM 17 kolom rapi; file terkunci menampilkan dialog ramah | `CsvExporterTest` | `[   ] Lulus  [   ] Gagal` |
+| **BB-06** | `UC-04` | `SRS.TCRM.01-010` | Pilih baris berfoto bukti -> klik `Hapus` -> uji `Tidak` lalu `Ya` | Konfirmasi menyebut nama perusahaan; `Ya` membersihkan objek bucket lalu menghapus prospek (CASCADE) | `PostgresDaoIntegrationTest`, `SupabaseStorageServiceTest` | `[   ] Lulus  [   ] Gagal` |
+| **BB-07** | `UC-05` | `SRS.TCRM.01-015..016` | Buka `Foto Bukti`, uji unggah `.pdf` / > 5 MB (ditolak `BR-07`), unggah `.jpg/.png` <= 5 MB + caption, klik baris untuk pratinjau Signed URL, lalu `Hapus Lampiran` | File invalid ditolak; foto valid terunggah ke bucket & `lead_attachments`, pratinjau muncul proporsional, hapus membersihkan bucket dulu (anti-*orphan*) | `SupabaseStorageServiceTest`, `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
+| **BB-08** | `UC-06` | `SRS.TCRM.01-017..018` | Ketik kata kunci (Perusahaan/PIC/Lokasi), pilih status, tekan `Reset` | Filter `ILIKE` bekerja real-time dan `Reset` memulihkan daftar penuh | `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
+| **BB-09** | `UC-07` | `SRS.TCRM.01-019..021` | Cek 4 KPI, sorotan merah jatuh tempo (`BR-03`), & klik `Bantu Follow-Up (AI)` (online & offline) | KPI akurat; muncul ringkasan 2 kalimat + draf WA/Email siap salin (`BR-06`) dengan fallback aman | `LeadValidatorTest`, `GeminiAiServiceTest` | `[   ] Lulus  [   ] Gagal` |
+| **BB-10** | `UC-08` | `SRS.TCRM.01-022..024` | Urutkan kolom tabel, buka `Evaluasi Closing`, klik `Analisis Pola Kendala (AI)` | `Closing Rate %` deterministik tidak berubah; AI menghasilkan klaster + 3 rekomendasi | `ClosingEvaluatorTest`, `GeminiAiServiceTest` | `[   ] Lulus  [   ] Gagal` |
+| **BB-11** | `UC-09` | `SRS.TCRM.01-025` | Klik `Ekspor CSV`, buka di Microsoft Excel (dan uji file terkunci Excel) | Berkas CSV UTF-8 BOM 17 kolom rapi; file terkunci menampilkan dialog ramah | `CsvExporterTest` | `[   ] Lulus  [   ] Gagal` |
 
 ---
 
@@ -109,11 +118,11 @@ Suite `PostgresDaoIntegrationTest` dijalankan terhadap skema riil 3NF `data/sche
 | No | Kode SRS / URS | Aspek Penerimaan Pengguna | Kriteria Keberhasilan | Status (Centang) | Catatan Pengguna |
 | :---: | :--- | :--- | :--- | :---: | :--- |
 | 1 | `SRS.TCRM.01-001..004` (`UR-001`) | Login Multi-User & Sync Cloud | Pengguna A dan B login terpisah & perubahan tersinkronisasi via Supabase PostgreSQL | `[  ] Terima  [  ] Revisi` | |
-| 2 | `SRS.TCRM.01-005..012` (`UR-002`, `003`) | Tambah, Ubah, Hapus & Pipeline | Validasi input ketat, konfirmasi hapus aman, dan pelacakan 6 status ala Trello/Redmine jelas | `[  ] Terima  [  ] Revisi` | |
-| 3 | `SRS.TCRM.01-013..015` (`UR-004..006`) | Timeline Log, Kendala & Dok. Tagihan | Riwayat bertanggal mencatat nama penulis, kendala kunjungan & status penagihan mudah dipantau | `[  ] Terima  [  ] Revisi` | |
-| 4 | `SRS.TCRM.01-016..019` (`UR-007`, `008`) | Cari, Filter, KPI & Sorotan Jatuh Tempo | Menemukan klien lebih cepat dan tenggat *follow-up* langsung terlihat | `[  ] Terima  [  ] Revisi` | |
-| 5 | `SRS.TCRM.01-020` (`UR-008`) | AI #1 Follow-Up Assistant (`BR-06`) | Ringkasan handover & draf WA/Email membantu melanjutkan *follow-up* tanpa mengulang pertanyaan | `[  ] Terima  [  ] Revisi` | |
-| 6 | `SRS.TCRM.01-021..024` (`UR-009`, `010`) | Evaluasi Closing, AI #2 Insight & CSV | Rekap `Closing Rate %`, analisis pola kendala AI, dan CSV UTF-8 BOM di Excel sesuai kebutuhan | `[  ] Terima  [  ] Revisi` | |
+| 2 | `SRS.TCRM.01-005..012` (`UR-002`, `003`) | Tambah, Ubah, Hapus & Pipeline | Validasi input ketat, konfirmasi hapus + cleanup storage aman, dan 6 status jelas | `[  ] Terima  [  ] Revisi` | |
+| 3 | `SRS.TCRM.01-013..014` (`UR-004`, `005`) | Timeline Log & Kendala Kunjungan | Riwayat bertanggal mencatat nama penulis dan kendala kunjungan/closing mudah dipantau | `[  ] Terima  [  ] Revisi` | |
+| 4 | `SRS.TCRM.01-015..016` (`UR-006`, `BR-07`) | Status Tagihan & Foto Bukti Two-Tier | Status penagihan jelas; foto bukti <= 5 MB terunggah ke Storage & pratinjau Signed URL tampil rapi | `[  ] Terima  [  ] Revisi` | |
+| 5 | `SRS.TCRM.01-017..021` (`UR-007`, `008`) | Cari, KPI, Sorotan & AI #1 Follow-Up | Pencarian cepat, tenggat terlihat, serta ringkasan handover & draf WA/Email siap salin membantu | `[  ] Terima  [  ] Revisi` | |
+| 6 | `SRS.TCRM.01-022..025` (`UR-009`, `010`) | Evaluasi Closing, AI #2 Insight & CSV | Rekap `Closing Rate %`, klaster kendala AI, dan CSV UTF-8 BOM di Excel sesuai kebutuhan | `[  ] Terima  [  ] Revisi` | |
 
 ---
 
@@ -126,7 +135,7 @@ Silakan lingkari atau centang skor **1 (Sangat Tidak Setuju)** hingga **5 (Sanga
 | 2 | Saya merasa aplikasi ini terlalu rumit untuk kebutuhan kerja tim Marketing harian. | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
 | 3 | Saya merasa aplikasi ini mudah digunakan. | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
 | 4 | Saya merasa membutuhkan bantuan teknis khusus untuk bisa mengoperasikan aplikasi ini. | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
-| 5 | Saya merasa fitur sinkronisasi cloud, timeline log, evaluasi closing, AI assistant, dan ekspor CSV terintegrasi dengan baik. | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
+| 5 | Saya merasa fitur sinkronisasi cloud, foto bukti two-tier, timeline log, evaluasi closing, AI assistant, dan ekspor CSV terintegrasi dengan baik. | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
 | 6 | Saya merasa terlalu banyak hal yang tidak konsisten pada tampilan atau alur aplikasi ini. | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
 | 7 | Saya membayangkan anggota tim lain dapat belajar menggunakan aplikasi ini dengan sangat cepat. | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
 | 8 | Saya merasa aplikasi ini merepotkan / kaku saat digunakan bersama rekan tim. | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
@@ -136,7 +145,7 @@ Silakan lingkari atau centang skor **1 (Sangat Tidak Setuju)** hingga **5 (Sanga
 **Panduan Perhitungan Skor SUS (Diisi Setelah Pengujian):**
 - Item bernomor **ganjil** (1, 3, 5, 7, 9): kontribusi = `(Skor - 1)` -> Total Ganjil = `______`
 - Item bernomor **genap** (2, 4, 6, 8, 10): kontribusi = `(5 - Skor)` -> Total Genap = `______`
-- **Skor SUS Akhir** = `(Total Ganjil + Total Genap) x 2,5` = `______ / 100` (Target `SRS` v2.0 Bagian 5.4: minimal `75 / 100`)
+- **Skor SUS Akhir** = `(Total Ganjil + Total Genap) x 2,5` = `______ / 100` (Target `SRS` v2.1 Bagian 5.4: minimal `75 / 100`)
 
 ### Lembar Pengesahan UAT (Kosong Siap Tanda Tangan)
 | Pihak | Nama | Tanda Tangan | Tanggal |
@@ -151,11 +160,10 @@ Silakan lingkari atau centang skor **1 (Sangat Tidak Setuju)** hingga **5 (Sanga
 
 | Item Verifikasi | Target | Hasil Pengecekan Lokal (`18 Des 2026`) |
 | :--- | :--- | :--- |
-| Artefak Fat JAR | `target/teknotama-crm.jar` | Terbentuk (`2.674.350` byte, build `18 Des 2026 11:10 WIB`) via `.\mvnw.cmd package` |
+| Artefak Fat JAR | `target/teknotama-crm.jar` | Terbentuk (`2.718.276` byte, build `18 Des 2026 12:13 WIB`) via `.\mvnw.cmd -q package` |
 | Manifest `Main-Class` | `com.teknotama.crm.App` | Terverifikasi di `META-INF/MANIFEST.MF` (`Build-Jdk-Spec: 23`, target release `17`) |
 | Layanan JDBC PostgreSQL | `org.postgresql.Driver` di `META-INF/services/java.sql.Driver` | Terverifikasi utuh bersama `ServicesResourceTransformer`, `gson:2.11.0`, dan `flatlaf:3.5.2` |
-| Resource Skema Cadangan | `/schema_postgres.sql` di dalam JAR | Tersalin dari `src/main/resources/schema_postgres.sql` |
-| Smoke Test `java -jar` | Peluncuran tanpa `config.properties` (headless & GUI) | Exit code `0` (headless), pesan penyiapan jelas, dialog GUI hidup, `stderr` kosong (`0` byte) |
-| Keamanan Kredensial Git | `config.properties` dikecualikan `.gitignore` | Terverifikasi via `git check-ignore -v config.properties` & `0` secret di staging/repo |
+| Resource Skema Cadangan | `/schema_postgres.sql` di dalam JAR | Tersalin dari `src/main/resources/schema_postgres.sql` (4 tabel 3NF) |
+| Keamanan Kredensial Git | `config.properties` dikecualikan `.gitignore` | Terverifikasi `config.properties` & `scripts/` dikecualikan serta `0` secret di staging/repo |
 | Layout Manager Swing | Bebas *absolute positioning* di `src/main/java` | Terverifikasi lewat pencarian: jumlah `setLayout(null)` = `0` |
 | Uji Visual Linux / macOS | Verifikasi eksekusi GUI pada Ubuntu & macOS (`TBD-01`) | *Menunggu pengujian langsung pada perangkat fisik Linux / macOS* |

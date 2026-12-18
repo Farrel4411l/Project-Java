@@ -17,8 +17,8 @@ import java.util.Properties;
  * <ul>
  *     <li><b>Lapisan Arsitektur:</b> Layer 4 — Database Connectivity ({@code com.teknotama.crm.config}).</li>
  *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001}, {@code NFR.TCRM.01-001} (SSL &amp; integritas skema), {@code NFR.TCRM.01-003}.</li>
- *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-001} (siapkan 3 tabel secara idempoten), Bagian 3.3 &amp; 3.4 (JDBC SSL).</li>
- *     <li><b>Traceability SDD:</b> Section 3 (Layer 4), Section 4 (3 tabel 3NF), Section 5.2.4.1, Section 6.1.2, Section 8.1.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-001} (siapkan 4 tabel secara idempoten), Bagian 3.3 &amp; 3.4 (JDBC SSL).</li>
+ *     <li><b>Traceability SDD:</b> Section 3 (Layer 4), Section 4 (4 tabel 3NF), Section 5.2.4, Section 6.1, Section 8.1.</li>
  *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
  *         {@code DriverManager.getConnection(jdbcUrl, props)} untuk membuka sesi koneksi JDBC PostgreSQL/H2,
  *         {@code Class.getResourceAsStream("/schema_postgres.sql")} sebagai fallback saat berjalan dari fat JAR,
@@ -60,8 +60,8 @@ public class DatabaseManager {
     }
 
     /**
-     * Mengeksekusi skema DDL {@code schema_postgres.sql} (3 tabel 3NF: {@code users}, {@code leads},
-     * {@code followup_logs} + 4 indeks) secara idempoten ({@code CREATE ... IF NOT EXISTS}).
+     * Mengeksekusi skema DDL {@code schema_postgres.sql} (4 tabel 3NF: {@code users}, {@code leads},
+     * {@code followup_logs}, {@code lead_attachments} + 5 indeks) secara idempoten ({@code CREATE ... IF NOT EXISTS}).
      *
      * @throws SQLException apabila koneksi gagal atau sintaks DDL ditolak basis data
      */
