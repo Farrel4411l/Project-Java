@@ -1,0 +1,206 @@
+package com.teknotama.crm.dao;
+
+import com.teknotama.crm.config.ConfigLoader;
+import com.teknotama.crm.config.DatabaseManager;
+import com.teknotama.crm.model.DocBillingStatus;
+import com.teknotama.crm.model.FollowupLog;
+import com.teknotama.crm.model.Lead;
+import com.teknotama.crm.model.LeadStatus;
+import com.teknotama.crm.model.ServiceCategory;
+import com.teknotama.crm.model.User;
+import com.teknotama.crm.service.PasswordHasher;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Greybox integration test untuk {@link DatabaseManager}, {@link ConfigLoader}, {@link PostgresUserDao},
+ * {@link PostgresLeadDao}, dan {@link PostgresFollowupLogDao} menggunakan basis data H2 in-memory
+ * dalam PostgreSQL compatibility mode terhadap skema riil 3NF {@code data/schema_postgres.sql}.
+ */
+class PostgresDaoIntegrationTest {
+
+    @TempDir
+    Path tempDir;
+
+    private DatabaseManager databaseManager;
+    private PostgresUserDao userDao;
+    private PostgresLeadDao leadDao;
+    private PostgresFollowupLogDao logDao;
+    private User userA;
+    private User userB;
+
+    @BeforeEach
+    void setUp() throws SQLException {
+        String dbName = "tcrm_test_" + UUID.randomUUID().toString().replace("-", "");
+        String h2Url = "jdbc:h2:mem:" + dbName + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1";
+        databaseManager = new DatabaseManager(h2Url, "sa", "", Paths.get("data", "schema_postgres.sql"));
+        databaseManager.initializeSchema();
+
+        userDao = new PostgresUserDao(databaseManager);
+        leadDao = new PostgresLeadDao(databaseManager);
+        logDao = new PostgresFollowupLogDao(databaseManager);
+
+        userDao.seedDefaultUsersIfEmpty();
+        userA = userDao.findByUsername("bram").orElseThrow();
+        userB = userDao.findByUsername("marketing_b").orElseThrow();
+    }
+
+    private Lead buildLead(String company, String pic, String location, LeadStatus status, String followupDate, Long assignedTo, Long updatedBy) {
+        Lead lead = new Lead();
+        lead.setCompanyName(company);
+        lead.setPicName(pic);
+        lead.setEmail(pic.toLowerCase().replace(" ", "") + "@klien.co.id");
+        lead.setWhatsapp("081234567890");
+        lead.setLocation(location);
+        lead.setServiceCategory(ServiceCategory.FIREWALL_VPN);
+        lead.setStatus(status);
+        lead.setFollowupDate(followupDate);
+        lead.setBoqSummary("1x Firewall HA");
+        lead.setBlockerReason("Menunggu Keputusan / Budget Klien");
+        lead.setDocStatus(DocBillingStatus.BELUM_ADA);
+        lead.setSalesNotes("[2026-12-18 | Pak Bram Bravo] Diskusi awal");
+        lead.setAssignedTo(assignedTo);
+        lead.setUpdatedBy(updatedBy);
+        return lead;
+    }
+
+    @Test
+    void initializeSchemaShouldBeIdempotentAndSeedUsersSafely() throws SQLException {
+        databaseManager.initializeSchema();
+        userDao.seedDefaultUsersIfEmpty();
+
+        assertTrue(databaseManager.testConnection());
+        List<User> users = userDao.findAllUsers();
+        assertEquals(2, users.size());
+        assertTrue(PasswordHasher.verify("teknotama123", userA.getPasswordHash()));
+        assertTrue(PasswordHasher.verify("teknotama123", userB.getPasswordHash()));
+        assertEquals("Pak Bram Bravo", userA.getDisplayName());
+        assertEquals("Tim Marketing B", userB.getDisplayName());
+    }
+
+    @Test
+    void insertAndFindAllShouldOrderPrioritiesAndJoinMultiUserNames() throws SQLException {
+        Lead wonLama = leadDao.insert(buildLead("PT Won Lama", "Adi", "Jakarta", LeadStatus.WON, "2026-11-10", userA.getId(), userA.getId()));
+        Lead lostBaru = leadDao.insert(buildLead("PT Lost Baru", "Zaki", "Bogor", LeadStatus.LOST, "2026-11-05", userB.getId(), userB.getId()));
+        leadDao.insert(buildLead("PT Tanpa Tanggal", "Bima", "Bandung", LeadStatus.NEW_LEAD, "", userA.getId(), userA.getId()));
+        leadDao.insert(buildLead("PT Jauh", "Citra", "Surabaya", LeadStatus.QUOTATION, "2026-12-25", userB.getId(), userA.getId()));
+        leadDao.insert(buildLead("PT Terdekat", "Dian", "Bekasi", LeadStatus.SITE_SURVEY, "2026-12-01", userA.getId(), userB.getId()));
+
+        try (Connection conn = databaseManager.getConnection();
+             Statement stmt = conn.createStatement()) {
+            stmt.executeUpdate("UPDATE leads SET updated_at = TIMESTAMP '2026-11-01 09:00:00' WHERE id = " + wonLama.getId());
+            stmt.executeUpdate("UPDATE leads SET updated_at = TIMESTAMP '2026-12-05 15:00:00' WHERE id = " + lostBaru.getId());
+        }
+
+        List<Lead> leads = leadDao.findAll();
+        assertEquals(5, leads.size());
+        assertEquals("PT Terdekat", leads.get(0).getCompanyName());
+        assertEquals("Pak Bram Bravo", leads.get(0).getAssignedToName());
+        assertEquals("Tim Marketing B", leads.get(0).getUpdatedByName());
+        assertEquals("PT Jauh", leads.get(1).getCompanyName());
+        assertEquals("PT Tanpa Tanggal", leads.get(2).getCompanyName());
+        assertEquals("PT Lost Baru", leads.get(3).getCompanyName());
+        assertEquals("PT Won Lama", leads.get(4).getCompanyName());
+    }
+
+    @Test
+    void updateAndFollowupLogsShouldSupportMultiUserAttributionAndCascadeDelete() throws SQLException {
+        Lead lead = leadDao.insert(buildLead("PT Awal", "Eka", "Depok", LeadStatus.NEW_LEAD, "2026-12-20", userA.getId(), userA.getId()));
+        assertTrue(lead.getId() > 0);
+
+        // Pengguna A & Pengguna B menambahkan log komunikasi ke followup_logs
+        logDao.insertLog(new FollowupLog(lead.getId(), userA.getId(), userA.getDisplayName(), LocalDate.of(2026, 12, 16), "Kunjungan awal ke site"));
+        logDao.insertLog(new FollowupLog(lead.getId(), userB.getId(), userB.getDisplayName(), LocalDate.of(2026, 12, 18), "Kirim revisi BOQ ke PIC"));
+
+        List<FollowupLog> logs = logDao.findByLeadId(lead.getId());
+        assertEquals(2, logs.size());
+        assertEquals("Tim Marketing B", logs.get(0).getAuthorName());
+        assertTrue(logs.get(0).formatTimelineEntry().contains("[2026-12-18 | Tim Marketing B]"));
+        assertEquals("Pak Bram Bravo", logs.get(1).getAuthorName());
+
+        // Pengguna B memperbarui status menjadi Won
+        lead.setCompanyName("PT Awal Revisi");
+        lead.setStatus(LeadStatus.WON);
+        lead.setFollowupDate("");
+        lead.setUpdatedBy(userB.getId());
+        lead.setDocStatus(DocBillingStatus.SIAP_TAGIH);
+        assertTrue(leadDao.update(lead));
+
+        Lead reloaded = leadDao.findAll().get(0);
+        assertEquals("PT Awal Revisi", reloaded.getCompanyName());
+        assertEquals(LeadStatus.WON, reloaded.getStatus());
+        assertEquals("Tim Marketing B", reloaded.getUpdatedByName());
+        assertEquals(DocBillingStatus.SIAP_TAGIH, reloaded.getDocStatus());
+
+        // Hapus lead harus cascade menghapus followup_logs
+        assertTrue(leadDao.delete(lead.getId()));
+        assertTrue(logDao.findByLeadId(lead.getId()).isEmpty());
+        assertFalse(leadDao.delete(99999L));
+    }
+
+    @Test
+    void searchAndFilterShouldUseIlikeAndResistSqlInjection() throws SQLException {
+        leadDao.insert(buildLead("PT Alpha Logistik", "Budi", "Jakarta Utara", LeadStatus.SITE_SURVEY, "2026-12-22", userA.getId(), userA.getId()));
+        leadDao.insert(buildLead("CV Beta Medika", "Sari", "Cikarang", LeadStatus.QUOTATION, "2026-12-24", userB.getId(), userB.getId()));
+        leadDao.insert(buildLead("PT Gamma Energi", "Budi Hartono", "Bekasi", LeadStatus.WON, "2026-11-20", userA.getId(), userA.getId()));
+
+        assertEquals(1, leadDao.searchAndFilter("CIKARANG", null).size());
+        assertEquals(2, leadDao.searchAndFilter("budi", null).size());
+        assertEquals(1, leadDao.searchAndFilter("budi", LeadStatus.SITE_SURVEY).size());
+        assertEquals(1, leadDao.searchAndFilter(null, LeadStatus.WON).size());
+
+        List<Lead> injectionResult = leadDao.searchAndFilter("'; DROP TABLE leads; --", null);
+        assertTrue(injectionResult.isEmpty());
+        assertEquals(3, leadDao.findAll().size(), "Tabel leads harus tetap utuh setelah percobaan SQL injection");
+    }
+
+    @Test
+    void configLoaderShouldLoadPropertiesRejectPlaceholdersAndMaskHost() throws IOException {
+        Path placeholderFile = tempDir.resolve("example.properties");
+        Files.writeString(placeholderFile, """
+                DB_URL=jdbc:postgresql://aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=require
+                DB_USER=postgres.YOUR_PROJECT_REF
+                DB_PASS=YOUR_SUPABASE_DB_PASSWORD
+                GEMINI_API_KEY=YOUR_GEMINI_API_KEY
+                """, StandardCharsets.UTF_8);
+        ConfigLoader exampleCfg = new ConfigLoader(placeholderFile);
+        assertFalse(exampleCfg.hasDatabaseConfig());
+        assertEquals(Optional.empty(), exampleCfg.getGeminiApiKey());
+
+        Path validFile = tempDir.resolve("real.properties");
+        Files.writeString(validFile, """
+                DB_URL=jdbc:postgresql://db.example.supabase.co:5432/postgres?sslmode=require
+                DB_USER=postgres.demo
+                DB_PASS=SuperSecretPass!
+                GEMINI_API_KEY=demo-key-123
+                GEMINI_MODEL=gemini-2.5-flash
+                """, StandardCharsets.UTF_8);
+        ConfigLoader validCfg = new ConfigLoader(validFile);
+        assertTrue(validCfg.hasDatabaseConfig());
+        assertEquals("demo-key-123", validCfg.getGeminiApiKey().orElseThrow());
+        String masked = validCfg.getMaskedDbSummary();
+        assertNotNull(masked);
+        assertTrue(masked.contains("db.example.supabase.co"));
+        assertFalse(masked.contains("SuperSecretPass"));
+    }
+}
