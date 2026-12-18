@@ -1,8 +1,17 @@
 package com.teknotama.crm.model;
 
 /**
- * Entitas POJO yang merepresentasikan satu baris data prospek B2B pada tabel {@code leads}
- * (17 kolom relasional termasuk relasi multi-user {@code assigned_to} dan {@code updated_by}).
+ * <h2>Entitas Model Prospek B2B ({@code leads} — 17 Kolom + Relasi 3NF)</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 3 — Domain Model ({@code com.teknotama.crm.model}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001..006} (data prospek, pipeline, kendala, status dokumentasi penagihan).</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-003..015}, {@code BR-01} s.d. {@code BR-04}.</li>
+ *     <li><b>Traceability SDD:</b> Section 4.2 (Tabel {@code leads} 17 kolom + 2 FK {@code assigned_to}/{@code updated_by}), Section 5.2.3.1, Section 6.1.1.</li>
+ *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
+ *         Pemakaian primitif {@code long} untuk PK wajib {@code id} vs kelas pembungkus (<i>wrapper</i>) {@code Long}
+ *         untuk FK nullable {@code assignedTo} dan {@code updatedBy} agar mendukung {@code ON DELETE SET NULL},
+ *         serta field turunan hasil {@code LEFT JOIN users} ({@code assignedToName}, {@code updatedByName}).</li>
+ * </ul>
  */
 public class Lead {
     private long id;
@@ -13,18 +22,22 @@ public class Lead {
     private String location;
     private ServiceCategory serviceCategory;
     private LeadStatus status;
+    // Disimpan sebagai String YYYY-MM-DD pada POJO agar LeadValidator dapat mendeteksi format tanggal cacat sebelum ke DB.
     private String followupDate;
     private String boqSummary;
     private String blockerReason;
     private DocBillingStatus docStatus;
     private String salesNotes;
+    // Foreign Key nullable ke tabel users (null diizinkan jika akun pemilik dihapus -> ON DELETE SET NULL).
     private Long assignedTo;
     private Long updatedBy;
+    // Field tampilan non-persisten yang diisi oleh PostgresLeadDao lewat LEFT JOIN users.
     private String assignedToName;
     private String updatedByName;
     private String createdAt;
     private String updatedAt;
 
+    /** Menginisialisasi nilai bawaan enumerasi sesuai default skema SQL ({@code New Lead}, {@code Belum Ada Pekerjaan Lapangan}). */
     public Lead() {
         this.serviceCategory = ServiceCategory.FIBER_LAN;
         this.status = LeadStatus.NEW_LEAD;
@@ -184,7 +197,7 @@ public class Lead {
     }
 
     /**
-     * Mengembalikan ringkasan kontak aktif prospek (WhatsApp dan/atau Email).
+     * Mengembalikan ringkasan kontak aktif prospek (WhatsApp dan/atau Email) untuk kolom ringkas tabel utama.
      */
     public String getPrimaryContact() {
         boolean hasWa = whatsapp != null && !whatsapp.isBlank();

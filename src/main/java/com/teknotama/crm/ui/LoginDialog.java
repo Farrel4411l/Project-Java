@@ -27,8 +27,26 @@ import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 
 /**
- * Dialog autentikasi multi-user Tim Marketing PT Teknotama Prakarsa Mulia
- * (Pengguna A &amp; Pengguna B) terhadap tabel {@code users} di Supabase PostgreSQL secara asinkron (SRS.TCRM.01-002).
+ * <h2>Dialog Autentikasi Multi-User Tim Marketing ({@code UC-01})</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 1 — Presentation / Swing UI ({@code com.teknotama.crm.ui}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001} (login Pengguna A &amp; B), {@code NFR.TCRM.01-002} (bebas koordinat absolut).</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-002} (verifikasi username &amp; password hash ke tabel {@code users}).</li>
+ *     <li><b>Traceability SDD:</b> Section 5.2.1.1 ({@code LoginDialog}), Section 7.1 (Layout Manager), Section 7.2 (Alur Navigasi).</li>
+ *     <li><b>Sintaks &amp; Konsep Java Swing Kunci:</b>
+ *         <ul>
+ *             <li>{@code super(owner, ..., true)}: {@link JDialog} bersifat <i>modal</i> sehingga pemanggil
+ *                 ({@code authenticate()}) memblokir sampai pengguna selesai login atau menutup dialog.</li>
+ *             <li>Kombinasi {@link BorderLayout}, {@link BoxLayout}, {@link GridBagLayout}, dan {@link FlowLayout}
+ *                 (100% Layout Manager tanpa koordinat absolut).</li>
+ *             <li>{@link JPasswordField#getPassword()} mengembalikan {@code char[]} (lebih aman dari {@code String}
+ *                 karena tidak masuk String Pool JVM).</li>
+ *             <li>{@link SwingWorker} memanggil {@code userDao.findByUsername} + {@code PasswordHasher.verify}
+ *                 di background agar animasi {@code JProgressBar} tidak macet.</li>
+ *             <li>{@code getRootPane().setDefaultButton(loginButton)} membuat tombol Enter langsung menekan Masuk.</li>
+ *         </ul>
+ *     </li>
+ * </ul>
  */
 public class LoginDialog extends JDialog {
 
@@ -51,6 +69,7 @@ public class LoginDialog extends JDialog {
         initUi();
     }
 
+    /** Menampilkan dialog login modal dan mengembalikan objek {@link User} terautentikasi (atau {@code null} bila dibatalkan). */
     public User authenticate() {
         setVisible(true);
         return authenticatedUser;
@@ -76,6 +95,7 @@ public class LoginDialog extends JDialog {
         headerPanel.add(subtitle);
         root.add(headerPanel, BorderLayout.NORTH);
 
+        // GridBagLayout mengatur label & input dalam grid fleksibel dengan GridBagConstraints.
         JPanel formPanel = new JPanel(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(6, 4, 6, 6);
@@ -145,6 +165,7 @@ public class LoginDialog extends JDialog {
 
         setLoadingState(true, "Memverifikasi kredensial ke Supabase Cloud...");
 
+        // Jalankan kueri JDBC & PBKDF2 hash check di luar EDT lewat SwingWorker.
         SwingWorker<LoginResult, Void> worker = new SwingWorker<>() {
             @Override
             protected LoginResult doInBackground() throws Exception {

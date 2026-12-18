@@ -36,9 +36,24 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 /**
- * Dialog modal tambah dan ubah data prospek B2B berbasis {@link GridBagLayout} dengan validasi BR-01..BR-04,
- * penugasan penanggung jawab ({@code assigned_to}), audit pengubah ({@code updated_by}),
- * serta pencatatan riwayat log kronologis multi-user ({@code followup_logs}).
+ * <h2>Dialog Modal Formulir Tambah &amp; Ubah Prospek Multi-User ({@code UC-02}, {@code UC-03})</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 1 — Presentation / Swing Form ({@code com.teknotama.crm.ui}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-002} (CRUD + validasi + audit user), {@code UR.TCRM.01-003} (6 status),
+ *         {@code UR.TCRM.01-004} (log bertanggal append-only), {@code UR.TCRM.01-005} (kendala), {@code UR.TCRM.01-006} (status dok. tagihan).</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-005..009}, {@code SRS.TCRM.01-011..015}, {@code BR-01} s.d. {@code BR-04}.</li>
+ *     <li><b>Traceability SDD:</b> Section 5.2.1.2 ({@code LeadFormDialog}), Section 7.1 ({@code GridBagLayout}), Section 7.2.</li>
+ *     <li><b>Sintaks &amp; Konsep Java Swing Kunci:</b>
+ *         <ul>
+ *             <li>{@link GridBagLayout} + {@link GridBagConstraints} ({@code gridx/gridy}, {@code weightx/weighty}, {@code fill = HORIZONTAL/BOTH})
+ *                 menciptakan formulir responsif dua kolom bebas koordinat absolut.</li>
+ *             <li>{@code blockerReasonCombo.setEditable(true)}: mengizinkan memilih daftar kendala umum atau mengetik bebas alasan spesifik.</li>
+ *             <li>Staging {@code pendingNewLogs}: entri baru dari tombol {@code + Catat Log Follow-Up Hari Ini} dikumpulkan
+ *                 lalu disimpan permanen via {@code logDao.insertLog()} ketika seluruh validasi formulir lolos.</li>
+ *             <li>Validasi sinkron via {@link LeadValidator} sebelum membuka {@link SwingWorker} penyimpanan ke Supabase Cloud.</li>
+ *         </ul>
+ *     </li>
+ * </ul>
  */
 public class LeadFormDialog extends JDialog {
 
@@ -60,6 +75,7 @@ public class LeadFormDialog extends JDialog {
     private final LeadValidator validator;
     private final Lead existingLead;
     private final List<FollowupLog> existingLogs;
+    // Menyimpan log baru yang ditambahkan selama dialog terbuka agar tidak menimpa log lama di Supabase.
     private final List<FollowupLog> pendingNewLogs = new ArrayList<>();
 
     private final JTextField companyField = new JTextField(28);
@@ -83,6 +99,7 @@ public class LeadFormDialog extends JDialog {
 
     private boolean saved = false;
 
+    /** Konstruktor fleksibel untuk mode Tambah ({@code existingLead == null}) maupun Ubah ({@code existingLead != null}). */
     public LeadFormDialog(
             JFrame owner,
             User currentUser,
@@ -207,6 +224,7 @@ public class LeadFormDialog extends JDialog {
         }
     }
 
+    // Menambahkan catatan log baru berstempel tanggal & pengguna aktif tanpa menghapus catatan historis lama (SRS.TCRM.01-013).
     private void addFollowupLog() {
         String note = JOptionPane.showInputDialog(
                 this,
@@ -229,6 +247,7 @@ public class LeadFormDialog extends JDialog {
         pendingNewLogs.add(newLog);
         refreshTimelineDisplay();
 
+        // Sinkronkan juga ke salesNotes agar tetap tersedia di tampilan ringkas & ekspor CSV.
         String stamp = newLog.formatTimelineEntry();
         String existingNote = notesArea.getText().trim();
         notesArea.setText(existingNote.isEmpty() ? stamp : stamp + "\n" + existingNote);
@@ -316,6 +335,7 @@ public class LeadFormDialog extends JDialog {
 
     private void onSave() {
         Lead lead = buildLeadFromForm();
+        // Validasi murni CPU dijalankan sinkron sebelum menyentuh jaringan Supabase.
         List<String> errors = validator.validate(lead);
         if (!errors.isEmpty()) {
             StringBuilder sb = new StringBuilder("Mohon perbaiki kesalahan input berikut:\n");
@@ -331,6 +351,7 @@ public class LeadFormDialog extends JDialog {
             return;
         }
 
+        // Persistensi ke tabel leads & followup_logs berjalan asinkron melalui SwingWorker.
         setSavingState(true);
         SwingWorker<Void, Void> worker = new SwingWorker<>() {
             @Override
@@ -403,6 +424,7 @@ public class LeadFormDialog extends JDialog {
         } else if (currentUser != null && currentUser.getId() > 0) {
             lead.setAssignedTo(currentUser.getId());
         }
+        // Selalu catat siapa user aktif yang melakukan penyimpanan terakhir (SRS.TCRM.01-009).
         if (currentUser != null && currentUser.getId() > 0) {
             lead.setUpdatedBy(currentUser.getId());
         }

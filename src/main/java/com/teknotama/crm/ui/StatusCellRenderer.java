@@ -16,8 +16,22 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 
 /**
- * Custom {@link javax.swing.table.TableCellRenderer} untuk memberi warna pembeda tiap status pipeline
- * serta menyorot merah halus pada jadwal follow-up yang sudah lewat atau jatuh tempo hari ini (BR-03).
+ * <h2>Custom Cell Renderer — Badge 6 Status &amp; Sorotan Jatuh Tempo Follow-Up ({@code BR-03})</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 1 — UI Renderer ({@code com.teknotama.crm.ui}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-003}, {@code UR.TCRM.01-008} (warna status &amp; penanda merah jatuh tempo).</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-019}, Aturan Bisnis {@code BR-03} ({@code Won}/{@code Lost} tidak disorot jatuh tempo).</li>
+ *     <li><b>Traceability SDD:</b> Section 5.2.1.3 ({@code StatusCellRenderer}).</li>
+ *     <li><b>Sintaks &amp; Konsep Java Swing Kunci:</b>
+ *         <ul>
+ *             <li>Pola <i>Flyweight Renderer</i> milik {@code JTable}: satu instansi renderer dipakai ulang untuk menggambar semua sel,
+ *                 sehingga background/font/alignment/tooltip wajib di-reset di awal metode {@code getTableCellRendererComponent}.</li>
+ *             <li>{@code table.convertRowIndexToModel(row)} dan {@code convertColumnIndexToModel(column)}: wajib dipakai saat
+ *                 {@code TableRowSorter} aktif agar indeks baris tampilan (yang terurut/terfilter) dipetakan ke indeks model asli.</li>
+ *             <li>Metode statis {@link #isFollowupDueOrOverdue} dibagikan ke KPI card {@code MainFrame} serta diuji JUnit 5 di {@code LeadValidatorTest}.</li>
+ *         </ul>
+ *     </li>
+ * </ul>
  */
 public class StatusCellRenderer extends DefaultTableCellRenderer {
 
@@ -34,8 +48,10 @@ public class StatusCellRenderer extends DefaultTableCellRenderer {
     ) {
         super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
         setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
+        // Reset tooltip agar tidak terbawa oleh flyweight cell sebelumnya.
         setToolTipText(null);
 
+        // Konversi indeks tampilan (view) -> model wajib dilakukan karena TableRowSorter mengubah urutan baris visual.
         int modelRow = table.convertRowIndexToModel(row);
         int modelCol = table.convertColumnIndexToModel(column);
         LeadTableModel model = (LeadTableModel) table.getModel();
@@ -54,6 +70,7 @@ public class StatusCellRenderer extends DefaultTableCellRenderer {
             return this;
         }
 
+        // Warna selang-seling zebra (putih vs slate sangat terang) untuk kemudahan baca tabel.
         Color defaultBg = (row % 2 == 0) ? Color.WHITE : ALT_ROW_BG;
         setBackground(defaultBg);
         setForeground(new Color(0x1E, 0x29, 0x3B));
@@ -63,7 +80,7 @@ public class StatusCellRenderer extends DefaultTableCellRenderer {
             return this;
         }
 
-        // Pewarnaan status pipeline
+        // Pewarnaan badge status pipeline (6 tahapan Trello/Redmine) menggunakan switch expression Java 17.
         if (modelCol == LeadTableModel.COL_STATUS && lead.getStatus() != null) {
             setHorizontalAlignment(SwingConstants.CENTER);
             setFont(table.getFont().deriveFont(Font.BOLD));
@@ -96,7 +113,7 @@ public class StatusCellRenderer extends DefaultTableCellRenderer {
             return this;
         }
 
-        // Pengingat merah halus jika jadwal follow-up jatuh tempo / lewat khusus status aktif
+        // Pengingat merah halus pada kolom tanggal hanya jika status aktif & tanggal <= hari ini (BR-03).
         if (modelCol == LeadTableModel.COL_FOLLOWUP_DATE && isFollowupDueOrOverdue(lead, LocalDate.now())) {
             setBackground(OVERDUE_BG);
             setForeground(OVERDUE_FG);
@@ -116,8 +133,8 @@ public class StatusCellRenderer extends DefaultTableCellRenderer {
     }
 
     /**
-     * Mengembalikan {@code true} bila prospek masih aktif (bukan Won/Lost) dan
-     * tanggal follow-up valid sudah tiba hari ini atau terlewat (BR-03).
+     * Mengembalikan {@code true} bila prospek masih aktif (bukan {@code Won}/{@code Lost}) dan
+     * tanggal follow-up valid sudah tiba hari ini atau terlewat ({@code BR-03}).
      */
     public static boolean isFollowupDueOrOverdue(Lead lead, LocalDate referenceDate) {
         if (lead == null) {
@@ -127,7 +144,7 @@ public class StatusCellRenderer extends DefaultTableCellRenderer {
     }
 
     /**
-     * Memeriksa apakah jadwal follow-up jatuh tempo/terlewat berdasarkan status pipeline dan tanggal.
+     * Memeriksa status jatuh tempo/lewat berdasarkan enum status dan string tanggal terhadap tanggal referensi.
      */
     public static boolean isFollowupDueOrOverdue(LeadStatus status, String followupDate, LocalDate referenceDate) {
         if (status == null || status == LeadStatus.WON || status == LeadStatus.LOST) {

@@ -1,8 +1,16 @@
 package com.teknotama.crm.model;
 
 /**
- * Status administratif kelengkapan dokumentasi pekerjaan lapangan untuk kelancaran penagihan lokal
- * (tanpa fitur upload file ke server).
+ * <h2>Enumerasi 4 Status Administratif Dokumentasi Penagihan ({@code doc_status})</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 3 — Domain Model / Static Enum ({@code com.teknotama.crm.model}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-006} (kelengkapan bukti pekerjaan syarat invoicing), {@code UR.TCRM.01-009}, {@code OBS.01-002}.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-015} (4 status administratif), {@code SRS.TCRM.01-022} (proyek Won menunggu dokumentasi).</li>
+ *     <li><b>Traceability SDD:</b> Section 4.2, Section 5.2.3.1, Section 6.1.2 (tanpa upload biner foto/video ke cloud).</li>
+ *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
+ *         Enum dengan normalisasi kompatibilitas mundur di dalam {@code fromLabel()} agar label versi lama
+ *         tetap dapat dibaca aman tanpa melempar exception.</li>
+ * </ul>
  */
 public enum DocBillingStatus {
     BELUM_ADA("Belum Ada Pekerjaan Lapangan"),
@@ -20,6 +28,7 @@ public enum DocBillingStatus {
         return label;
     }
 
+    /** Memetakan nilai string dari kolom {@code doc_status} menjadi konstanta enum, termasuk kompatibilitas label v1. */
     public static DocBillingStatus fromLabel(String label) {
         if (label == null || label.isBlank()) {
             return BELUM_ADA;
@@ -30,7 +39,7 @@ public enum DocBillingStatus {
                 return value;
             }
         }
-        // Kompatibilitas label versi sebelumnya
+        // Kompatibilitas label versi sebelumnya agar data historis tetap aman terbaca.
         if ("Menunggu Dokumentasi Lapangan".equalsIgnoreCase(normalized)) {
             return MENUNGGU_DOK;
         }

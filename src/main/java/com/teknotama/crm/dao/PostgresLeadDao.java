@@ -19,18 +19,33 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Implementasi PostgreSQL Cloud (Supabase) &amp; H2 PostgreSQL Mode untuk {@link LeadDao}
- * menggunakan 100% {@link PreparedStatement}, JOIN relasional ke tabel {@code users}, serta urutan prioritas SRS.TCRM.01-004.
+ * <h2>Implementasi PostgreSQL DAO Prospek B2B ({@code leads})</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 3 — Data Access Implementation ({@code com.teknotama.crm.dao}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001..007}, {@code NFR.TCRM.01-001}, {@code NFR.TCRM.01-004}.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-003..010}, {@code SRS.TCRM.01-014..017}, {@code UC-01} s.d. {@code UC-05}.</li>
+ *     <li><b>Traceability SDD:</b> Section 4.2 (17 kolom + 2 FK + 3 indeks), Section 5.2.3.2, Section 6.1.1 (3NF JOIN).</li>
+ *     <li><b>Sintaks &amp; Konsep Java &amp; SQL Kunci:</b>
+ *         <ul>
+ *             <li>Dual {@code LEFT JOIN users} ({@code ua} untuk pemilik, {@code uu} untuk pengubah terakhir).</li>
+ *             <li>Pengurutan prioritas multi-kriteria dengan {@code CASE WHEN ... DATE '9999-12-31'}.</li>
+ *             <li>Pencarian {@code ILIKE} khas PostgreSQL (case-insensitive) + {@code COALESCE(col, '')} agar nilai NULL aman dicari.</li>
+ *             <li>Dynamic {@code WHERE} clause memakai {@code List&lt;String&gt;} kondisi + indeks parameter {@code ?} berurut.</li>
+ *             <li>Binding nilai NULL aman melalui {@code ps.setNull(idx, Types.DATE / Types.INTEGER)} serta Java 17
+ *                 {@code instanceof Number n} pada {@code ResultSet.getObject()} demi portabilitas driver PG &amp; H2.</li>
+ *         </ul>
+ *     </li>
+ * </ul>
  */
 public class PostgresLeadDao implements LeadDao {
 
     private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     /**
-     * Urutan prioritas default (SRS.TCRM.01-004):
-     * 1. Status aktif bertanggal follow-up paling dekat/lewat di atas.
-     * 2. Status aktif tanpa tanggal follow-up.
-     * 3. Status tertutup (Won/Lost) diurutkan berdasarkan updated_at terbaru.
+     * Urutan prioritas default sesuai SRS.TCRM.01-004:
+     * (1) Status aktif bertanggal follow-up paling dekat/lewat di atas ->
+     * (2) Status aktif tanpa tanggal ->
+     * (3) Status tertutup (Won/Lost) diurutkan berdasarkan updated_at terbaru.
      */
     private static final String DEFAULT_ORDER_BY = """
             ORDER BY
@@ -44,6 +59,7 @@ public class PostgresLeadDao implements LeadDao {
                 l.id DESC
             """;
 
+    // LEFT JOIN ganda ke tabel users mengisi nama tampilan assigned_to_name dan updated_by_name tanpa kueri N+1.
     private static final String BASE_SELECT = """
             SELECT l.id, l.company_name, l.pic_name, l.email, l.whatsapp, l.location,
                    l.service_category, l.status, l.followup_date, l.boq_summary,
@@ -73,10 +89,12 @@ public class PostgresLeadDao implements LeadDao {
         boolean hasQuery = trimmedQuery != null;
         boolean hasStatus = statusFilter != null;
 
+        // Rakit WHERE secara dinamis tetapi tetap 100% terparameterisasi '?' (tidak pernah menggabungkan input user ke SQL!).
         StringBuilder sql = new StringBuilder(BASE_SELECT);
         List<String> conditions = new ArrayList<>();
 
         if (hasQuery) {
+            // ILIKE (PostgreSQL & H2 PostgreSQL mode) mencocokkan teks tanpa membedakan huruf besar/kecil.
             conditions.add("(l.company_name ILIKE ? OR COALESCE(l.pic_name, '') ILIKE ? OR COALESCE(l.location, '') ILIKE ?)");
         }
         if (hasStatus) {
@@ -135,6 +153,7 @@ public class PostgresLeadDao implements LeadDao {
 
     @Override
     public boolean update(Lead lead) throws SQLException {
+        // Setiap UPDATE otomatis memperbarui updated_by dan stempel waktu updated_at = NOW() di server Supabase (SRS.TCRM.01-009).
         String sql = """
                 UPDATE leads
                 SET company_name = ?,
@@ -164,6 +183,7 @@ public class PostgresLeadDao implements LeadDao {
 
     @Override
     public boolean delete(long id) throws SQLException {
+        // Penghapusan baris leads akan memicu ON DELETE CASCADE pada seluruh followup_logs miliknya (SDD 6.1.1).
         String sql = "DELETE FROM leads WHERE id = ?";
         try (Connection conn = databaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -181,6 +201,7 @@ public class PostgresLeadDao implements LeadDao {
         ps.setString(6, lead.getServiceCategory().getLabel());
         ps.setString(7, lead.getStatus().getLabel());
 
+        // Konversi string YYYY-MM-DD ke java.sql.Date, atau setNull(Types.DATE) jika opsional pada Won/Lost (BR-02).
         String rawDate = trimOrNull(lead.getFollowupDate());
         if (rawDate == null) {
             ps.setNull(8, Types.DATE);
@@ -213,6 +234,7 @@ public class PostgresLeadDao implements LeadDao {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
+    /** Memetakan satu baris {@link ResultSet} (termasuk hasil {@code LEFT JOIN users}) menjadi objek {@link Lead}. */
     protected Lead mapRow(ResultSet rs) throws SQLException {
         Lead lead = new Lead();
         lead.setId(rs.getLong("id"));
@@ -232,6 +254,7 @@ public class PostgresLeadDao implements LeadDao {
         lead.setDocStatus(DocBillingStatus.fromLabel(rs.getString("doc_status")));
         lead.setSalesNotes(rs.getString("sales_notes"));
 
+        // getObject + instanceof Number mencegah NullPointerException bila kolom FK bernilai SQL NULL sekaligus aman untuk Integer/Long.
         Object assignedObj = rs.getObject("assigned_to");
         lead.setAssignedTo(assignedObj instanceof Number n ? n.longValue() : null);
         lead.setAssignedToName(rs.getString("assigned_to_name"));

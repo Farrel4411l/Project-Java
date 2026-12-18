@@ -3,7 +3,16 @@ package com.teknotama.crm.model;
 import java.time.LocalDate;
 
 /**
- * Entitas POJO untuk satu baris riwayat komunikasi/follow-up kronologis pada tabel {@code followup_logs}.
+ * <h2>Entitas Model Riwayat Komunikasi Multi-User ({@code followup_logs})</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 3 — Domain Model ({@code com.teknotama.crm.model}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-004} (riwayat bertanggal terstruktur per pengguna), {@code UR.TCRM.01-008} (pemasok konteks AI #1).</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-013} (simpan riwayat tanpa menimpa catatan lama), {@code SRS.TCRM.01-020}.</li>
+ *     <li><b>Traceability SDD:</b> Section 4.3 (Tabel {@code followup_logs}), Section 5.2.3.1, Section 6.1.1.</li>
+ *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
+ *         Penggunaan {@link LocalDate} (API waktu modern Java 8+ tanpa zona jam ambigu untuk kolom {@code DATE})
+ *         serta pemetaan relasi 3NF menuju dua induk ({@code leadId} -&gt; {@code leads}, {@code authorId} -&gt; {@code users}).</li>
+ * </ul>
  */
 public class FollowupLog {
 
@@ -84,7 +93,8 @@ public class FollowupLog {
     }
 
     /**
-     * Memformat entri log kronologis lengkap dengan tanggal dan nama anggota tim penulis log.
+     * Memformat entri log kronologis berformat {@code [YYYY-MM-DD | Nama Penulis] isi catatan}
+     * untuk timeline UI dan konteks prompt Gemini AI #1.
      */
     public String formatTimelineEntry() {
         String datePart = logDate != null ? logDate.toString() : "-";

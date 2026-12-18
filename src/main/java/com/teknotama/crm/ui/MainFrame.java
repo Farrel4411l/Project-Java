@@ -59,9 +59,25 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Jendela utama Teknotama B2B CRM (TCRM) Versi 2.0 (Multi-User Supabase PostgreSQL + 2 Fitur Gemini AI).
- * Seluruh operasi jaringan (JDBC &amp; HTTPS AI) berjalan asinkron via {@link SwingWorker} agar EDT responsif,
- * dengan auto-polling sinkronisasi setiap 30 detik serta bebas absolute positioning.
+ * <h2>Jendela Utama Aplikasi Teknotama B2B CRM (TCRM) Versi 2.0</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 1 — Main Presentation Frame ({@code com.teknotama.crm.ui}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001} s.d. {@code UR.TCRM.01-010}, {@code NFR.TCRM.01-002}, {@code NFR.TCRM.01-003}.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-003}, {@code 004}, {@code 010}, {@code 013}, {@code 016..021}, {@code 024};
+ *         mencakup alur seluruh Use Case {@code UC-01} s.d. {@code UC-08}.</li>
+ *     <li><b>Traceability SDD:</b> Section 5.2.1.1 ({@code MainFrame}), Section 7.1 (Layout Manager), Section 7.2 &amp; 7.3.</li>
+ *     <li><b>Sintaks &amp; Konsep Java Swing Kunci:</b>
+ *         <ul>
+ *             <li>Hierarki Layout Manager ({@link BorderLayout}, {@link BoxLayout}, {@link GridLayout}, {@link FlowLayout},
+ *                 {@link JSplitPane}) sehingga tampilan responsif lintas OS dan bebas absolute positioning.</li>
+ *             <li>{@link TableRowSorter} mengaktifkan sort naik/turun seluruh kolom dengan komparator tanggal kustom (nilai kosong {@code "-"} di akhir).</li>
+ *             <li>{@link DocumentListener} + {@code javax.swing.Timer} debounce 250 ms agar kueri {@code ILIKE} tidak membanjiri Supabase tiap ketikan huruf.</li>
+ *             <li>Auto-polling {@code syncTimer} 30 detik memakai penjaga thread-safe {@link AtomicBoolean} ({@code compareAndSet}) dan flag {@code modalOpen}.</li>
+ *             <li>{@link AtomicLong} ({@code detailRequestSeq}) mencegah race condition tampilan log saat pengguna berpindah baris cepat.</li>
+ *             <li>{@link WindowAdapter#windowClosed} menghentikan kedua timer secara bersih saat jendela ditutup atau logout.</li>
+ *         </ul>
+ *     </li>
+ * </ul>
  */
 public class MainFrame extends JFrame {
 
@@ -96,8 +112,10 @@ public class MainFrame extends JFrame {
     private final JLabel syncIndicatorLabel = new JLabel("Siap");
     private final JButton syncButton = new JButton("Sinkronkan");
 
+    // Penjaga konkurensi: mencegah polling ganda tumpang tindih atau memblokir dialog modal.
     private final AtomicBoolean syncInProgress = new AtomicBoolean(false);
     private final AtomicBoolean modalOpen = new AtomicBoolean(false);
+    // Nomor urut permintaan detail: mengabaikan hasil SwingWorker lama jika user sudah mengklik baris lain.
     private final AtomicLong detailRequestSeq = new AtomicLong(0);
 
     private final Timer syncTimer;
@@ -130,9 +148,11 @@ public class MainFrame extends JFrame {
         ensureIndonesianOptionPaneButtons();
         initUi();
 
+        // Timer sekali jalan (setRepeats = false) menunda panggilan search 250 ms setelah user berhenti mengetik.
         this.searchDebounceTimer = new Timer(SEARCH_DEBOUNCE_MS, e -> syncFromCloud(false));
         this.searchDebounceTimer.setRepeats(false);
 
+        // Auto-sync latar setiap 30 detik agar pembaruan Pengguna A otomatis tampil di Pengguna B (SRS.TCRM.01-003).
         this.syncTimer = new Timer(AUTO_SYNC_INTERVAL_MS, e -> {
             if (!syncInProgress.get() && !modalOpen.get()) {
                 syncFromCloud(true);
@@ -237,6 +257,7 @@ public class MainFrame extends JFrame {
             }
         });
 
+        // Klik ganda 2x pada baris langsung membuka dialog Ubah (UC-03).
         leadTable.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -437,6 +458,7 @@ public class MainFrame extends JFrame {
 
             @Override
             protected void done() {
+                // Buang hasil kueri apabila user sudah berpindah ke baris lain (cegah race condition tampilan).
                 if (reqId != detailRequestSeq.get()) {
                     return;
                 }
@@ -729,7 +751,7 @@ public class MainFrame extends JFrame {
 
     /**
      * Memuat ulang seluruh data dan hasil pencarian/filter dari Supabase PostgreSQL melalui {@link SwingWorker}
-     * tanpa memblokir Event Dispatch Thread Swing.
+     * tanpa memblokir Event Dispatch Thread Swing ({@code SRS.TCRM.01-003}).
      */
     public final void syncFromCloud(boolean backgroundPoll) {
         if (!syncInProgress.compareAndSet(false, true)) {
@@ -765,6 +787,7 @@ public class MainFrame extends JFrame {
                 try {
                     SyncResult result = get();
                     tableModel.setLeads(result.visibleLeads());
+                    // Pulihkan baris yang sedang dipilih user agar polling 30 detik tidak menggeser kursor.
                     restoreSelectionById(preservedId);
                     refreshKpiCards(result.allLeads());
                     updateDetailPreview();

@@ -13,8 +13,18 @@ import java.sql.Statement;
 import java.util.Properties;
 
 /**
- * Mengelola koneksi JDBC PostgreSQL Cloud (Supabase) terenkripsi SSL menggunakan {@link ConfigLoader},
- * serta mengeksekusi DDL skema relasional 3NF ({@code data/schema_postgres.sql}) secara idempoten.
+ * <h2>Manajer Koneksi JDBC SSL &amp; Inisialisasi Skema 3NF Supabase PostgreSQL</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 4 — Database Connectivity ({@code com.teknotama.crm.config}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001}, {@code NFR.TCRM.01-001} (SSL &amp; integritas skema), {@code NFR.TCRM.01-003}.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-001} (siapkan 3 tabel secara idempoten), Bagian 3.3 &amp; 3.4 (JDBC SSL).</li>
+ *     <li><b>Traceability SDD:</b> Section 3 (Layer 4), Section 4 (3 tabel 3NF), Section 5.2.4.1, Section 6.1.2, Section 8.1.</li>
+ *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
+ *         {@code DriverManager.getConnection(jdbcUrl, props)} untuk membuka sesi koneksi JDBC PostgreSQL/H2,
+ *         {@code Class.getResourceAsStream("/schema_postgres.sql")} sebagai fallback saat berjalan dari fat JAR,
+ *         {@code try-with-resources} untuk menutup {@link Connection} &amp; {@link Statement} otomatis,
+ *         serta eksekusi batch per statemen SQL hasil {@code split(";")}.</li>
+ * </ul>
  */
 public class DatabaseManager {
 
@@ -36,6 +46,7 @@ public class DatabaseManager {
         this.schemaPath = schemaPath;
     }
 
+    /** Konstruktor ringkas untuk skenario pengujian JUnit 5 dengan URL H2 in-memory langsung. */
     public DatabaseManager(String jdbcUrl, String dbUser, String dbPass, Path schemaPath) {
         this(new ConfigLoader(jdbcUrl, dbUser, dbPass, "", ConfigLoader.DEFAULT_GEMINI_MODEL), schemaPath);
     }
@@ -49,12 +60,15 @@ public class DatabaseManager {
     }
 
     /**
-     * Mengeksekusi skema DDL {@code schema_postgres.sql} (3 tabel: users, leads, followup_logs + indeks)
-     * secara idempoten pada basis data tujuan.
+     * Mengeksekusi skema DDL {@code schema_postgres.sql} (3 tabel 3NF: {@code users}, {@code leads},
+     * {@code followup_logs} + 4 indeks) secara idempoten ({@code CREATE ... IF NOT EXISTS}).
+     *
+     * @throws SQLException apabila koneksi gagal atau sintaks DDL ditolak basis data
      */
     public void initializeSchema() throws SQLException {
         String schemaSql = loadSchemaSql();
         String cleanedSql = stripSqlComments(schemaSql);
+        // try-with-resources menjamin koneksi & statement selalu ditutup walau terjadi error di tengah eksekusi.
         try (Connection conn = getConnection(); Statement stmt = conn.createStatement()) {
             for (String statement : cleanedSql.split(";")) {
                 String trimmed = statement.trim();
@@ -73,7 +87,9 @@ public class DatabaseManager {
     }
 
     /**
-     * Membuka koneksi JDBC ke basis data PostgreSQL (Supabase Cloud atau H2 PostgreSQL mode saat pengujian).
+     * Membuka koneksi JDBC ke basis data PostgreSQL (Supabase Cloud SSL atau H2 PostgreSQL Mode saat testing).
+     * Untuk {@code jdbc:postgresql:}, properti {@code connectTimeout} (10 dtk) &amp; {@code socketTimeout} (15 dtk)
+     * dipasang agar kegagalan jaringan tidak menggantung tanpa batas.
      */
     public Connection getConnection() throws SQLException {
         String jdbcUrl = configLoader.getDbUrl();
@@ -99,7 +115,7 @@ public class DatabaseManager {
     }
 
     /**
-     * Menguji apakah koneksi basis data aktif dan responsif.
+     * Menguji apakah koneksi JDBC aktif dan merespons validasi dalam 5 detik.
      */
     public boolean testConnection() {
         try (Connection conn = getConnection()) {
@@ -109,6 +125,8 @@ public class DatabaseManager {
         }
     }
 
+    // Prioritas membaca file eksternal data/schema_postgres.sql; jika JAR dijalankan dari folder terpisah,
+    // otomatis fallback membaca resource /schema_postgres.sql yang ikut dibundel di dalam fat JAR.
     private String loadSchemaSql() throws SQLException {
         if (schemaPath != null && Files.exists(schemaPath)) {
             try {
@@ -127,6 +145,7 @@ public class DatabaseManager {
         }
     }
 
+    // Menghapus baris komentar "--" sebelum memecah statement dengan ";" agar komentar yang berisi ";" aman.
     private static String stripSqlComments(String sql) {
         StringBuilder sb = new StringBuilder();
         for (String line : sql.split("\\R")) {

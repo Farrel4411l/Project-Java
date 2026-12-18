@@ -29,37 +29,65 @@ import java.awt.GraphicsEnvironment;
 import java.util.concurrent.ExecutionException;
 
 /**
- * Titik masuk utama Teknotama B2B CRM (TCRM) Versi 2.0
- * (Java 17+ Swing FlatLaf + Supabase PostgreSQL 3NF + 2 Fitur Gemini AI).
+ * <h2>Entry Point Aplikasi Desktop — Teknotama B2B CRM (TCRM) v2.0</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 4 — Configuration &amp; Bootstrap ({@code com.teknotama.crm}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001} (login &amp; sinkronisasi Supabase), {@code NFR.TCRM.01-001..003} (konfigurasi aman, portabilitas, respons UI).</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-001} (inisialisasi konfigurasi &amp; 3 tabel 3NF), {@code SRS.TCRM.01-002} (alur Login), {@code UC-01}.</li>
+ *     <li><b>Traceability SDD:</b> Section 3 (Arsitektur 4-Tier), Section 5.2.4.1 (Bootstrap &amp; FlatLaf), Section 7.2 (Alur Navigasi UI).</li>
+ *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
+ *         {@code public final class} + konstruktor {@code private} (mencegah instansiasi kelas utilitas startup),
+ *         {@code GraphicsEnvironment.isHeadless()} (deteksi mode CLI/server tanpa monitor),
+ *         {@code SwingUtilities.invokeLater} (menjalankan GUI di Event Dispatch Thread / EDT),
+ *         {@code SwingWorker} (eksekusi koneksi JDBC di thread latar belakang agar UI tidak membeku),
+ *         serta lambda {@code Runnable} untuk alur ganti pengguna / logout.</li>
+ * </ul>
  */
 public final class App {
 
+    // Konstruktor private mencegah kelas App di-new dari luar (Utility / Entry-Point pattern).
     private App() {
     }
 
+    /**
+     * Titik awal eksekusi JVM saat menjalankan {@code java -jar target/teknotama-crm.jar}.
+     * Urutan eksekusi: (1) Pasang tema UI, (2) Baca {@code config.properties}, (3) Rakit dependensi DAO &amp; AI
+     * (Dependency Injection manual), lalu (4) Jalankan alur inisialisasi + login di EDT.
+     *
+     * @param args argumen baris perintah (opsional, tidak digunakan)
+     */
     public static void main(String[] args) {
+        // Langkah 1: Pasang tema FlatLaf & label tombol Bahasa Indonesia sebelum komponen Swing dibuat.
         initLookAndFeel();
 
+        // Langkah 2: Muat kredensial Supabase & Gemini API dari berkas eksternal config.properties (SRS.TCRM.01-001).
         ConfigLoader configLoader = ConfigLoader.loadDefault();
         if (!configLoader.hasDatabaseConfig()) {
             reportMissingConfig(configLoader);
             return;
         }
 
+        // Langkah 3: Instansiasi komponen Layer 4 -> Layer 3 (DAO) -> Layer 2 (AI Service) berbasis antarmuka (SDD 5.2).
         DatabaseManager databaseManager = new DatabaseManager(configLoader);
         UserDao userDao = new PostgresUserDao(databaseManager);
         LeadDao leadDao = new PostgresLeadDao(databaseManager);
         FollowupLogDao logDao = new PostgresFollowupLogDao(databaseManager);
         GeminiAiService aiService = new GeminiAiService(configLoader);
 
+        // Guard mode headless (berguna untuk smoke test CLI/CI tanpa display grafis).
         if (GraphicsEnvironment.isHeadless()) {
             System.out.println("Teknotama B2B CRM (TCRM) v2.0 siap dengan target: " + databaseManager.getDisplayTarget());
             return;
         }
 
+        // Langkah 4: Seluruh komponen Swing WAJIB dibuat & dimanipulasi pada Event Dispatch Thread (EDT).
         SwingUtilities.invokeLater(() -> initializeAndLaunch(databaseManager, userDao, leadDao, logDao, aiService));
     }
 
+    /**
+     * Menampilkan dialog loading non-blocking sambil menyiapkan skema 3NF Supabase PostgreSQL
+     * dan akun pengguna default pada thread terpisah menggunakan {@link SwingWorker}.
+     */
     private static void initializeAndLaunch(
             DatabaseManager databaseManager,
             UserDao userDao,
@@ -67,6 +95,7 @@ public final class App {
             FollowupLogDao logDao,
             GeminiAiService aiService
     ) {
+        // Dialog progress sementara menggunakan BorderLayout (bebas absolute positioning).
         JDialog connectingDialog = new JDialog((java.awt.Frame) null, "Menghubungkan ke Supabase Cloud...", false);
         connectingDialog.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
         JPanel panel = new JPanel(new BorderLayout(8, 8));
@@ -81,6 +110,8 @@ public final class App {
         connectingDialog.setLocationRelativeTo(null);
         connectingDialog.setVisible(true);
 
+        // SwingWorker<Void, Void>: operasi jaringan JDBC berjalan di worker thread (doInBackground),
+        // sedangkan pembaruan UI / buka LoginDialog otomatis kembali ke EDT di metode done().
         SwingWorker<Void, Void> initWorker = new SwingWorker<>() {
             @Override
             protected Void doInBackground() throws Exception {
@@ -93,6 +124,7 @@ public final class App {
             protected void done() {
                 connectingDialog.dispose();
                 try {
+                    // get() memicu ExecutionException bila terjadi SQLException di doInBackground().
                     get();
                     openLoginAndMainFrame(databaseManager, userDao, leadDao, logDao, aiService);
                 } catch (InterruptedException ex) {
@@ -114,6 +146,11 @@ public final class App {
         initWorker.execute();
     }
 
+    /**
+     * Memunculkan {@link LoginDialog} secara modal (UC-01) lalu membuka {@link MainFrame} bila login valid.
+     * Parameter terakhir mengirim callback rekursif {@code Runnable} agar tombol Logout pada MainFrame
+     * dapat kembali membuka dialog login untuk pergantian Pengguna A &lt;-&gt; Pengguna B.
+     */
     private static void openLoginAndMainFrame(
             DatabaseManager databaseManager,
             UserDao userDao,
@@ -140,6 +177,10 @@ public final class App {
         frame.setVisible(true);
     }
 
+    /**
+     * Menampilkan panduan ramah bila {@code config.properties} belum ada atau masih memakai placeholder
+     * sehingga aplikasi tidak crash dengan stack trace mentah.
+     */
     private static void reportMissingConfig(ConfigLoader configLoader) {
         String msg = """
                 Berkas konfigurasi kredensial Supabase PostgreSQL (config.properties) belum tersedia atau masih berisi placeholder.
@@ -162,6 +203,10 @@ public final class App {
         }
     }
 
+    /**
+     * Melokalisasi tombol bawaan {@link JOptionPane} ke Bahasa Indonesia dan memasang tema {@link FlatLightLaf}
+     * dengan fallback bertingkat ke Nimbus lalu CrossPlatformLookAndFeel agar seragam di Windows, Linux, dan macOS.
+     */
     private static void initLookAndFeel() {
         UIManager.put("OptionPane.yesButtonText", "Ya");
         UIManager.put("OptionPane.noButtonText", "Tidak");

@@ -30,10 +30,21 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 /**
- * Dialog Fitur AI #1 — AI Follow-Up Assistant (SRS.TCRM.01-020, BR-06 Human-in-the-Loop).
- * Memuat konteks riwayat komunikasi lintas anggota tim dari {@link FollowupLogDao} lalu memanggil
- * {@link GeminiAiService} secara asinkron ({@link SwingWorker}) untuk menyusun ringkasan handover
- * 2 kalimat dan draf pesan WhatsApp/Email siap salin tanpa mengirim otomatis.
+ * <h2>Dialog Fitur AI #1 — AI Follow-Up Assistant ({@code UC-06}, {@code BR-06} HITL)</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 1 — Presentation / AI Dialog ({@code com.teknotama.crm.ui}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-008} (ringkasan handover &amp; draf pesan WA/Email), {@code NFR.TCRM.01-003}.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-020}, Aturan Bisnis {@code BR-06} (Human-in-the-Loop — tanpa auto-send).</li>
+ *     <li><b>Traceability SDD:</b> Section 5.2.1.3 ({@code AiAssistantDialog}), Section 7.2, Section 8.2.</li>
+ *     <li><b>Sintaks &amp; Konsep Java Swing Kunci:</b>
+ *         <ul>
+ *             <li>{@link SwingWorker} merangkai dua operasi jaringan secara berurutan di thread latar:
+ *                 (1) {@code logDao.findByLeadId} ke Supabase -&gt; (2) {@code aiService.generateFollowupDraft} ke Gemini API.</li>
+ *             <li>{@link JTabbedPane} memisahkan tab draf WhatsApp dan Email yang dapat disunting manual sebelum dikirim.</li>
+ *             <li>{@code Toolkit.getDefaultToolkit().getSystemClipboard()} menyalin draf terpilih ke clipboard OS (Windows/Linux/macOS).</li>
+ *         </ul>
+ *     </li>
+ * </ul>
  */
 public class AiAssistantDialog extends JDialog {
 
@@ -96,7 +107,7 @@ public class AiAssistantDialog extends JDialog {
         northPanel.add(progressBar);
         root.add(northPanel, BorderLayout.NORTH);
 
-        // CENTER: Ringkasan Eksekutif 2 Kalimat + Tab Draf WA & Email
+        // CENTER: Ringkasan Eksekutif 2 Kalimat (read-only) + Tab Draf WA & Email (editable)
         JPanel centerPanel = new JPanel(new BorderLayout(8, 10));
 
         summaryArea.setEditable(false);
@@ -148,6 +159,7 @@ public class AiAssistantDialog extends JDialog {
         setLocationRelativeTo(getOwner());
     }
 
+    /** Memuat timeline log dari Supabase lalu memanggil Gemini AI secara non-blocking melalui {@link SwingWorker}. */
     public final void loadAiAsync() {
         setBusyState(true);
         statusBannerLabel.setForeground(new Color(0x1D, 0x4E, 0xD8));
@@ -194,6 +206,7 @@ public class AiAssistantDialog extends JDialog {
         worker.execute();
     }
 
+    // Menulis teks ke clipboard sistem lintas OS (BR-06: pengguna tetap menempel dan mengirim pesan secara manual).
     private void copyDraftToClipboard(String text, String label) {
         if (text == null || text.isBlank()) {
             JOptionPane.showMessageDialog(this, label + " masih kosong.", "Salin Gagal", JOptionPane.WARNING_MESSAGE);

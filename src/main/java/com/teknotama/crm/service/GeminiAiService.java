@@ -22,15 +22,33 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /**
- * Layanan orkestrasi 2 fitur kecerdasan buatan berbasis Google Gemini API (HTTPS 443, Java 17 HttpClient + Gson):
- * <ol>
- *     <li>AI #1 Follow-Up Assistant (SRS.TCRM.01-020): Ringkasan handover 2 kalimat &amp; draf pesan WA/Email siap salin.</li>
- *     <li>AI #2 Blocker &amp; Closing Insight (SRS.TCRM.01-023): Pengelompokan semantik alasan kendala &amp; 3 rekomendasi aksi.</li>
- * </ol>
- * Menerapkan aturan BR-06 (Human-in-the-Loop) dan NFR.TCRM.01-003 (Graceful Degradation bila offline/kuota habis).
+ * <h2>Layanan Orkestrasi 2 Fitur Kecerdasan Buatan (Google Gemini REST API — Pola 1)</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 2 — AI Integration Service ({@code com.teknotama.crm.service}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-008} (AI #1 Handover &amp; Draf), {@code UR.TCRM.01-009} (AI #2 Insight Kendala), {@code NFR.TCRM.01-003} (Graceful Degradation).</li>
+ *     <li><b>Traceability SRS:</b>
+ *         <ul>
+ *             <li>{@code SRS.TCRM.01-020} ({@code UC-06}): AI #1 Follow-Up Assistant — ringkasan 2 kalimat + draf WA/Email siap salin.</li>
+ *             <li>{@code SRS.TCRM.01-023} ({@code UC-07}): AI #2 Blocker &amp; Closing Insight — klaster semantik kendala + 3 rekomendasi aksi.</li>
+ *             <li>Aturan {@code BR-05} (metrik angka tetap di Java) &amp; {@code BR-06} (Human-in-the-Loop, dilarang auto-send).</li>
+ *         </ul>
+ *     </li>
+ *     <li><b>Traceability SDD:</b> Section 3 (Pola 1 Thin-Integration), Section 5.2.2.4, Section 6.4 (Transformasi JSON), Section 8.2 (HTTPS 443).</li>
+ *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
+ *         <ul>
+ *             <li>{@link HttpClient} bawaan Java 17 untuk request HTTPS POST port 443 dengan timeout 15 detik.</li>
+ *             <li>Autentikasi API key aman lewat header HTTP {@code x-goog-api-key} (bukan di query URL).</li>
+ *             <li>Konstruksi &amp; parsing JSON terstruktur memakai {@code Gson} ({@link JsonObject}, {@link JsonArray}, {@link JsonParser})
+ *                 dengan opsi {@code responseMimeType = "application/json"}.</li>
+ *             <li>Penanganan model Gemini 3.x ({@code gemini-3.5-flash-lite}): melewati part {@code "thought": true}
+ *                 untuk mengambil jawaban JSON final di {@link #extractCandidateText(String)}.</li>
+ *             <li><i>Constructor Injection</i> endpoint &amp; timeout sehingga {@code GeminiAiServiceTest} dapat menguji
+ *                 tanpa internet memakai server HTTP mock lokal.</li>
+ *         </ul>
+ *     </li>
+ * </ul>
  */
 public class GeminiAiService {
 
@@ -43,6 +61,7 @@ public class GeminiAiService {
     private final HttpClient httpClient;
     private final Gson gson = new Gson();
 
+    /** Konstruktor produksi yang membaca API Key dan nama model dari {@link ConfigLoader}. */
     public GeminiAiService(ConfigLoader configLoader) {
         this(
                 configLoader != null ? configLoader.getGeminiApiKey().orElse("") : "",
@@ -51,6 +70,7 @@ public class GeminiAiService {
         );
     }
 
+    /** Konstruktor dengan parameter endpoint injektable untuk pengujian unit offline (mock HTTP server). */
     public GeminiAiService(String apiKey, String endpointUrl, Duration timeout) {
         this.apiKey = apiKey == null ? "" : apiKey.trim();
         this.endpointUrl = endpointUrl;
@@ -60,13 +80,16 @@ public class GeminiAiService {
                 .build();
     }
 
+    /** Mengembalikan {@code true} apabila API key tersedia dan bukan string placeholder. */
     public boolean isConfigured() {
         return !apiKey.isEmpty() && !apiKey.startsWith("YOUR_");
     }
 
     /**
-     * Fitur AI #1 (SRS.TCRM.01-020): Menghasilkan ringkasan konteks 2 kalimat lintas anggota tim serta
-     * draf pesan WhatsApp dan Email siap salin (BR-06 Human-in-the-Loop).
+     * <b>Fitur AI #1 ({@code SRS.TCRM.01-020}, {@code BR-06}):</b> Menggabungkan metadata prospek dan timeline
+     * {@code followup_logs} lintas pengguna untuk menghasilkan ringkasan eksekutif 2 kalimat serta draf pesan
+     * WhatsApp dan Email siap salin. Apabila API key kosong, timeout, atau error HTTP, otomatis melakukan
+     * <i>graceful degradation</i> ({@code NFR.TCRM.01-003}) ke template manual tanpa melempar exception.
      */
     public FollowupSuggestion generateFollowupDraft(Lead lead, List<FollowupLog> logs) {
         if (lead == null) {
@@ -123,8 +146,9 @@ public class GeminiAiService {
     }
 
     /**
-     * Fitur AI #2 (SRS.TCRM.01-023): Mengelompokkan catatan kendala kunjungan/closing periode terpilih
-     * secara semantik dan merumuskan 3 rekomendasi aksi strategis tanpa mengubah angka deterministik (BR-05).
+     * <b>Fitur AI #2 ({@code SRS.TCRM.01-023}, {@code BR-05}, {@code BR-06}):</b> Mengelompokkan catatan
+     * {@code blocker_reason} periode terpilih secara semantik (klaster tema + proporsi) serta merumuskan
+     * 3 rekomendasi aksi strategis tanpa menyentuh metrik angka deterministik pada {@code ClosingEvaluator}.
      */
     public BlockerInsight analyzeBlockers(List<Lead> leads, String periodLabel) {
         String safePeriod = (periodLabel == null || periodLabel.isBlank()) ? "Semua Periode" : periodLabel.trim();
@@ -229,6 +253,7 @@ public class GeminiAiService {
         }
     }
 
+    // Membangun body JSON sesuai spesifikasi Gemini generateContent REST API lalu mengirim POST HTTPS 443.
     private String callGeminiJson(String promptText) throws IOException, InterruptedException, GeminiHttpException {
         JsonObject part = new JsonObject();
         part.addProperty("text", promptText);
@@ -243,6 +268,7 @@ public class GeminiAiService {
         contents.add(content);
 
         JsonObject genConfig = new JsonObject();
+        // Meminta keluaran JSON murni dengan temperature rendah (0.3) agar konsisten & minim halusinasi.
         genConfig.addProperty("responseMimeType", "application/json");
         genConfig.addProperty("temperature", 0.3);
 
@@ -265,6 +291,11 @@ public class GeminiAiService {
         return extractCandidateText(response.body());
     }
 
+    /**
+     * Mengekstrak teks jawaban JSON final dari struktur {@code candidates[0].content.parts[*]}.
+     * Pada model Gemini 3.x (seperti {@code gemini-3.5-flash-lite}), API dapat menyertakan bagian
+     * penalaran internal berbendera {@code "thought": true}; loop ini melewati part tersebut.
+     */
     private String extractCandidateText(String responseBody) {
         JsonObject root = JsonParser.parseString(responseBody).getAsJsonObject();
         JsonArray candidates = root.getAsJsonArray("candidates");
@@ -354,6 +385,7 @@ public class GeminiAiService {
     }
 
     private String buildBlockerPrompt(List<String> blockerEntries, String periodLabel) {
+        // Catatan sintaks: '50%%' di-escape ganda karena String.formatted() memakai '%' sebagai specifier format.
         return """
                 Anda adalah analis strategi penjualan B2B PT Teknotama Prakarsa Mulia (layanan jaringan internet, hotspot/Wi-Fi, CCTV, server & firewall).
                 Kelompokkan daftar catatan kendala prospek berikut untuk periode "%s" ke dalam klaster tema semantik (misalnya Harga/Budget, Jadwal/Respons PIC, Teknis Lokasi/Site, Kompetitor, atau Administrasi), hitung jumlah dan persentase masing-masing klaster dari total %d entri kendala, lalu rumuskan tepat 3 rekomendasi aksi konkret untuk meningkatkan closing rate bulan berikutnya.
@@ -433,6 +465,7 @@ public class GeminiAiService {
                 + "Hormat kami,\nTim Marketing PT Teknotama Prakarsa Mulia";
     }
 
+    // Membersihkan pembungkus markdown ```json ... ``` apabila LLM membungkus output JSON-nya.
     private static String stripCodeFences(String raw) {
         if (raw == null) {
             return "{}";
@@ -479,6 +512,7 @@ public class GeminiAiService {
         return truncate(msg.replace('\n', ' ').trim(), 120);
     }
 
+    // Exception internal khusus respons HTTP non-2xx dari Gemini API agar bisa dibedakan dari timeout jaringan.
     private static final class GeminiHttpException extends Exception {
         final int statusCode;
 

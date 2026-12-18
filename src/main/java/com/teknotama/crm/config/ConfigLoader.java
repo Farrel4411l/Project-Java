@@ -11,9 +11,18 @@ import java.util.Optional;
 import java.util.Properties;
 
 /**
- * Memuat konfigurasi eksternal aplikasi (URL Supabase PostgreSQL, kredensial DB, dan Gemini API Key)
- * dari berkas {@code config.properties} di direktori kerja saat ini dengan fallback environment variable.
- * Berkas {@code config.properties} dikecualikan dari Git agar kredensial tidak bocor ke repositori publik.
+ * <h2>Pemuat Konfigurasi Eksternal ({@code config.properties})</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 4 — Configuration &amp; Security ({@code com.teknotama.crm.config}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001}, {@code NFR.TCRM.01-001} (kredensial disimpan terpisah dari kode sumber &amp; dikecualikan di {@code .gitignore}).</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-001}, Bagian 2.5 (Keamanan Kredensial), Bagian 5.3.</li>
+ *     <li><b>Traceability SDD:</b> Section 3 (Layer 4), Section 5.2.4.1 ({@code ConfigLoader}), Section 8.1.</li>
+ *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
+ *         {@code java.nio.file.Paths.get("config.properties")} (jalur relatif lintas OS Windows/Linux/macOS),
+ *         {@code java.util.Properties} dengan {@code InputStreamReader(..., UTF_8)},
+ *         fallback {@code System.getenv(...)}, tipe kembalian {@code Optional&lt;String&gt;} untuk mencegah {@code NullPointerException},
+ *         serta parsing {@code URI.create} untuk menutupi password saat menampilkan ringkasan host di UI.</li>
+ * </ul>
  */
 public class ConfigLoader {
 
@@ -27,6 +36,11 @@ public class ConfigLoader {
     private final String geminiApiKey;
     private final String geminiModel;
 
+    /**
+     * Memuat konfigurasi dari path berkas properti dengan fallback otomatis ke environment variable JVM.
+     *
+     * @param configFile path berkas {@code config.properties}
+     */
     public ConfigLoader(Path configFile) {
         this.configFile = configFile;
         Properties props = loadProperties(configFile);
@@ -37,6 +51,9 @@ public class ConfigLoader {
         this.geminiModel = resolveValue(props, "GEMINI_MODEL", "GEMINI_MODEL", DEFAULT_GEMINI_MODEL);
     }
 
+    /**
+     * Konstruktor injeksi langsung (digunakan terutama pada pengujian JUnit 5 Greybox/Unit tanpa file fisik).
+     */
     public ConfigLoader(String dbUrl, String dbUser, String dbPass, String geminiApiKey, String geminiModel) {
         this.configFile = DEFAULT_CONFIG_PATH;
         this.dbUrl = safeTrim(dbUrl);
@@ -47,6 +64,7 @@ public class ConfigLoader {
         this.geminiModel = model.isEmpty() ? DEFAULT_GEMINI_MODEL : model;
     }
 
+    /** Factory method standar untuk memuat {@code config.properties} dari direktori kerja saat ini. */
     public static ConfigLoader loadDefault() {
         return new ConfigLoader(DEFAULT_CONFIG_PATH);
     }
@@ -59,10 +77,15 @@ public class ConfigLoader {
         return configFile != null && Files.isRegularFile(configFile);
     }
 
+    /**
+     * Memvalidasi apakah kredensial basis data sudah diisi nyata (menolak string kosong maupun teks placeholder
+     * seperti {@code YOUR_PROJECT_REF} dari {@code config.example.properties}).
+     */
     public boolean hasDatabaseConfig() {
         if (dbUrl.isEmpty() || dbUrl.contains("YOUR_PROJECT_REF") || dbUrl.contains("YOUR_")) {
             return false;
         }
+        // Izinkan mode H2 in-memory tanpa password non-kosong saat skenario pengujian.
         if (dbUrl.startsWith("jdbc:h2:")) {
             return true;
         }
@@ -84,6 +107,10 @@ public class ConfigLoader {
         return dbPass;
     }
 
+    /**
+     * Mengembalikan kunci Gemini API dalam pembungkus {@link Optional} (kosong jika belum diisi/masih placeholder),
+     * mendukung prinsip <i>Graceful Degradation</i> ({@code NFR.TCRM.01-003}).
+     */
     public Optional<String> getGeminiApiKey() {
         if (geminiApiKey.isEmpty() || geminiApiKey.startsWith("YOUR_")) {
             return Optional.empty();
@@ -96,7 +123,8 @@ public class ConfigLoader {
     }
 
     /**
-     * Menghasilkan ringkasan target basis data yang aman ditampilkan pada status bar UI tanpa membocorkan kredensial.
+     * Menghasilkan ringkasan target basis data yang aman ditampilkan pada status bar UI
+     * dengan mengekstrak host &amp; port via {@link URI} tanpa pernah mengekspos kredensial.
      */
     public String getMaskedDbSummary() {
         if (dbUrl.isEmpty()) {
@@ -107,6 +135,7 @@ public class ConfigLoader {
         }
         if (dbUrl.startsWith("jdbc:postgresql://")) {
             try {
+                // Hapus awalan "jdbc:" agar bisa diparsing standar oleh java.net.URI.
                 String clean = dbUrl.substring("jdbc:".length());
                 URI uri = URI.create(clean);
                 String host = uri.getHost() != null ? uri.getHost() : "postgresql";
@@ -119,6 +148,7 @@ public class ConfigLoader {
         return "PostgreSQL JDBC";
     }
 
+    // try-with-resources otomatis menutup stream pembaca berkas walau terjadi IOException.
     private static Properties loadProperties(Path path) {
         Properties props = new Properties();
         if (path != null && Files.isRegularFile(path)) {
@@ -131,6 +161,7 @@ public class ConfigLoader {
         return props;
     }
 
+    // Prioritas resolusi: nilai dari file config.properties -> environment variable OS -> nilai default.
     private static String resolveValue(Properties props, String propKey, String envKey, String defaultVal) {
         String val = props.getProperty(propKey);
         if (val == null || val.isBlank()) {
@@ -139,6 +170,7 @@ public class ConfigLoader {
         if (val == null || val.isBlank()) {
             return defaultVal;
         }
+        // Jangan men-trim DB_PASS karena sandi bisa saja secara sah memiliki spasi di tepi, meski jarang.
         return "DB_PASS".equals(propKey) ? val : val.trim();
     }
 

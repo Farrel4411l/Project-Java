@@ -34,8 +34,23 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
 /**
- * Dialog Evaluasi Closing Bulanan &amp; Tahunan deterministik (SRS.TCRM.01-022, BR-05)
- * dilengkapi Fitur AI #2: Analisis Pola Kendala Semantik &amp; 3 Rekomendasi Aksi (SRS.TCRM.01-023).
+ * <h2>Dialog Evaluasi Closing Deterministik &amp; Fitur AI #2 Blocker Insight ({@code UC-07})</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 1 — Presentation / Analytics Dialog ({@code com.teknotama.crm.ui}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-006}, {@code UR.TCRM.01-009}, {@code NFR.TCRM.01-003}.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-022} (evaluasi deterministik), {@code SRS.TCRM.01-023} (AI #2 klaster semantik + 3 rekomendasi),
+ *         Aturan Bisnis {@code BR-05} &amp; {@code BR-06}.</li>
+ *     <li><b>Traceability SDD:</b> Section 5.2.1.3 ({@code ClosingEvaluationDialog}), Section 7.2, Section 8.2.</li>
+ *     <li><b>Sintaks &amp; Konsep Java Swing Kunci:</b>
+ *         <ul>
+ *             <li>{@link GridLayout}{@code (1, 5, 8, 0)} menyusun 5 kartu KPI berjarak merata yang nilai angkanya dihitung
+ *                 deterministik oleh {@link ClosingEvaluator} ({@code Locale.US} memastikan format titik desimal konsisten).</li>
+ *             <li>Anonymous subclass {@link DefaultTableModel} meng-override {@code isCellEditable(...) -> false} agar sel tabel baca-saja.</li>
+ *             <li>{@link JSplitPane} dan {@link JTabbedPane} memisahkan rekap manual, proyek Won belum siap tagih, serta analisis AI #2.</li>
+ *             <li>{@link SwingWorker} menjalankan {@code aiService.analyzeBlockers} di latar tanpa mengubah 5 kartu KPI di atasnya.</li>
+ *         </ul>
+ *     </li>
+ * </ul>
  */
 public class ClosingEvaluationDialog extends JDialog {
 
@@ -65,6 +80,7 @@ public class ClosingEvaluationDialog extends JDialog {
     private final JProgressBar aiProgressBar = new JProgressBar();
     private final JTextArea aiRecommendationsArea = new JTextArea(5, 40);
 
+    // Anonymous inner class menonaktifkan penyuntingan sel tabel langsung di UI.
     private final DefaultTableModel blockerTableModel = new DefaultTableModel(
             new Object[]{"Alasan Kendala Kunjungan / Closing", "Jumlah Prospek"}, 0
     ) {
@@ -244,6 +260,7 @@ public class ClosingEvaluationDialog extends JDialog {
         return card;
     }
 
+    // Menghitung metrik & mengisi 2 tab deterministik setiap filter Tahun/Bulan diubah (juga mereset tab AI lama).
     private void refreshEvaluation() {
         Object yObj = yearCombo.getSelectedItem();
         Integer year = (yObj instanceof Integer i) ? i : null;
@@ -286,6 +303,7 @@ public class ClosingEvaluationDialog extends JDialog {
                 + buildPeriodLabel(year, month) + " secara semantik.");
     }
 
+    // Menjalankan AI #2 (SRS.TCRM.01-023) secara asinkron di luar EDT; tidak mengubah angka deterministik BR-05.
     private void runAiBlockerInsight() {
         Object yObj = yearCombo.getSelectedItem();
         Integer year = (yObj instanceof Integer i) ? i : null;

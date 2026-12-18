@@ -3,8 +3,18 @@ package com.teknotama.crm.model;
 import java.util.Objects;
 
 /**
- * Entitas POJO yang merepresentasikan akun anggota Tim Marketing PT Teknotama Prakarsa Mulia
- * (Pengguna A &amp; Pengguna B) pada tabel {@code users}.
+ * <h2>Entitas Model Akun Tim Marketing ({@code users})</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 3 — Domain Model ({@code com.teknotama.crm.model}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001} (autentikasi Pengguna A &amp; B), {@code UR.TCRM.01-002} (penanggung jawab prospek).</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-002}, {@code SRS.TCRM.01-005}, {@code SRS.TCRM.01-009}.</li>
+ *     <li><b>Traceability SDD:</b> Section 4.1 (Tabel {@code users}), Section 5.2.3.1, Section 6.1.1 (Kardinalitas 1:0..*).</li>
+ *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
+ *         POJO (*Plain Old Java Object*) dengan enkapsulasi private fields,
+ *         {@code instanceof User other} (Java 16+ *Pattern Matching for instanceof*),
+ *         serta kontrak {@code equals}/{@code hashCode} berbasis {@code id} agar komponen
+ *         {@code JComboBox&lt;User&gt;} di {@code LeadFormDialog} dapat mencocokkan objek pengguna terpilih dengan akurat.</li>
+ * </ul>
  */
 public class User {
 
@@ -85,6 +95,7 @@ public class User {
         this.createdAt = createdAt;
     }
 
+    /** Mengembalikan nama lengkap pengguna untuk tampilan UI &amp; audit riwayat. */
     public String getDisplayName() {
         if (fullName != null && !fullName.isBlank()) {
             return fullName.trim();
@@ -92,6 +103,7 @@ public class User {
         return username != null ? username.trim() : "-";
     }
 
+    /** Dipanggil otomatis oleh Swing {@code JComboBox&lt;User&gt;} untuk merender label pilihan dropdown. */
     @Override
     public String toString() {
         if (username != null && !username.isBlank()) {
@@ -100,6 +112,7 @@ public class User {
         return getDisplayName();
     }
 
+    // Pattern matching instanceof (Java 17) menyederhanakan pengecekan tipe sekaligus casting menjadi 'other'.
     @Override
     public boolean equals(Object o) {
         if (this == o) {

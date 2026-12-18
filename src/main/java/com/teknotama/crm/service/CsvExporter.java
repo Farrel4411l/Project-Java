@@ -12,11 +12,26 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Mengekspor daftar prospek B2B ke berkas CSV ber-UTF-8 BOM (17 kolom termasuk PIC Sales &amp; Pengubah Terakhir)
- * agar dapat langsung dibuka rapi di Microsoft Excel (Windows, Linux, &amp; macOS) tanpa karakter rusak.
+ * <h2>Layanan Ekspor Daftar Prospek ke CSV (UTF-8 BOM, Standar RFC 4180)</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 2 — File Export Service ({@code com.teknotama.crm.service}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-010} (ekspor internal rapi di Microsoft Excel, ref: {@code INT.01-009}).</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-024} (17 kolom termasuk pemilik &amp; pengubah terakhir, awalan UTF-8 BOM + RFC 4180), {@code UC-08}.</li>
+ *     <li><b>Traceability SDD:</b> Section 5.2.2.2 ({@code CsvExporter}), Section 6.3 (External Data), Section 8.3 (File System Interface).</li>
+ *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
+ *         <ul>
+ *             <li>Menulis tepat 3 byte UTF-8 BOM ({@code 0xEF, 0xBB, 0xBF}) ke {@link OutputStream} sebelum teks CSV
+ *                 agar Microsoft Excel (Windows/macOS) langsung mendeteksi encoding UTF-8 dan memisahkan kolom otomatis.</li>
+ *             <li>Escaping RFC 4180 di {@link #escapeCsv(String)}: membungkus nilai berisi koma, kutip ganda, atau baris baru
+ *                 dengan tanda kutip ganda serta menggandakan {@code "} menjadi {@code ""}.</li>
+ *             <li>Pemisah baris standar CSV {@code "\r\n"} (CRLF).</li>
+ *         </ul>
+ *     </li>
+ * </ul>
  */
 public class CsvExporter {
 
+    // Penanda byte UTF-8 Byte Order Mark (BOM) yang dikenali Microsoft Excel agar karakter & kolom terbaca sempurna.
     private static final byte[] UTF8_BOM = new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
 
     private static final String[] HEADERS = {
@@ -40,11 +55,11 @@ public class CsvExporter {
     };
 
     /**
-     * Menulis daftar prospek ke berkas target dalam format CSV UTF-8 dengan BOM (SDD 5.2.2.2.1).
+     * Menulis daftar prospek ke berkas target dalam format CSV UTF-8 dengan BOM (SDD 5.2.2.2 &amp; 8.3).
      *
      * @param leads      daftar prospek yang akan diekspor
      * @param targetFile jalur file tujuan
-     * @throws IOException bila gagal menulis ke disk atau file sedang dikunci
+     * @throws IOException bila gagal menulis ke disk atau file sedang dikunci Microsoft Excel
      */
     public void exportToCsv(List<Lead> leads, Path targetFile) throws IOException {
         Path parent = targetFile.toAbsolutePath().getParent();
@@ -52,6 +67,7 @@ public class CsvExporter {
             Files.createDirectories(parent);
         }
 
+        // Tulis BOM biner ke OutputStream terlebih dahulu, baru tulis teks CSV UTF-8 lewat OutputStreamWriter.
         try (OutputStream os = Files.newOutputStream(targetFile);
              Writer writer = new OutputStreamWriter(os, StandardCharsets.UTF_8)) {
             os.write(UTF8_BOM);
@@ -67,7 +83,7 @@ public class CsvExporter {
     }
 
     /**
-     * Menghasilkan isi string CSV lengkap (header 15 kolom + seluruh baris) sesuai standar RFC 4180.
+     * Menghasilkan isi string CSV lengkap (header 17 kolom + seluruh baris data) sesuai standar RFC 4180.
      */
     public String toCsvContent(List<Lead> leads) {
         StringBuilder sb = new StringBuilder();
@@ -100,7 +116,8 @@ public class CsvExporter {
     }
 
     /**
-     * Melakukan escaping field CSV sesuai RFC 4180 (koma, tanda kutip ganda, dan baris baru).
+     * Melakukan escaping field CSV sesuai RFC 4180 (membungkus tanda kutip jika mengandung koma,
+     * tanda kutip ganda, atau karakter baris baru, serta menggandakan {@code "} menjadi {@code ""}).
      */
     public static String escapeCsv(String raw) {
         if (raw == null) {

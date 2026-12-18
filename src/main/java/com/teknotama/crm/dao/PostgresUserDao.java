@@ -16,8 +16,18 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Implementasi PostgreSQL (dan kompatibel H2 PostgreSQL Mode) untuk {@link UserDao}
- * menggunakan 100% {@link PreparedStatement}.
+ * <h2>Implementasi PostgreSQL DAO Pengguna ({@code users})</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 3 — Data Access Implementation ({@code com.teknotama.crm.dao}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001}, {@code NFR.TCRM.01-001} (100% {@code PreparedStatement} &amp; password hash), {@code NFR.TCRM.01-004}.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-002}, {@code SRS.TCRM.01-005}, {@code UC-01}.</li>
+ *     <li><b>Traceability SDD:</b> Section 4.1, Section 5.2.3.2, Section 8.1 (kompatibel PostgreSQL 15+ &amp; H2 {@code MODE=PostgreSQL}).</li>
+ *     <li><b>Sintaks &amp; Konsep Java Kunci:</b>
+ *         {@code PreparedStatement} dengan parameter {@code ?} (anti SQL injection),
+ *         {@code LOWER(username) = LOWER(?)} agar login tidak sensitif huruf besar/kecil,
+ *         {@code conn.prepareStatement(sql, new String[]{"id"})} untuk mengambil generated PK via {@code RETURNING id},
+ *         serta {@code PasswordHasher.hash(...)} saat seeding awal agar tidak ada password plaintext di DB.</li>
+ * </ul>
  */
 public class PostgresUserDao implements UserDao {
 
@@ -34,6 +44,7 @@ public class PostgresUserDao implements UserDao {
         if (username == null || username.isBlank()) {
             return Optional.empty();
         }
+        // Java 17 Text Block (""") menjaga kueri SQL multi-baris tetap bersih & mudah dibaca.
         String sql = """
                 SELECT id, username, full_name, email, password_hash, role, created_at
                 FROM users
@@ -41,6 +52,7 @@ public class PostgresUserDao implements UserDao {
                 """;
         try (Connection conn = databaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
+            // Parameter placeholder ke-1 diisi lewat setString -> bebas risiko SQL injection.
             ps.setString(1, username.trim());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -94,6 +106,7 @@ public class PostgresUserDao implements UserDao {
                 INSERT INTO users (username, full_name, email, password_hash, role, created_at)
                 VALUES (?, ?, ?, ?, ?, NOW())
                 """;
+        // new String[]{"id"} memberi tahu PostgreSQL JDBC & H2 untuk mengembalikan kolom SERIAL id hasil insert.
         try (Connection conn = databaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, new String[]{"id"})) {
             ps.setString(1, user.getUsername().trim());
@@ -113,6 +126,7 @@ public class PostgresUserDao implements UserDao {
 
     @Override
     public void seedDefaultUsersIfEmpty() throws SQLException {
+        // Cek apakah tabel users sudah terisi agar proses seeding bersifat idempoten (aman dipanggil berulang).
         try (Connection conn = databaseManager.getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM users")) {
@@ -121,6 +135,7 @@ public class PostgresUserDao implements UserDao {
             }
         }
 
+        // Pengguna A (Pak Bram Bravo) & Pengguna B (Tim Marketing B) untuk skenario kolaborasi v2.0.
         User userA = new User();
         userA.setUsername("bram");
         userA.setFullName("Pak Bram Bravo");
@@ -138,6 +153,7 @@ public class PostgresUserDao implements UserDao {
         insert(userB);
     }
 
+    // RowMapper: mengonversi satu baris ResultSet SQL menjadi objek domain User.
     private User mapRow(ResultSet rs) throws SQLException {
         User user = new User();
         user.setId(rs.getLong("id"));

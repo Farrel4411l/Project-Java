@@ -8,8 +8,23 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Model tabel Swing (11 kolom) untuk menampilkan daftar prospek B2B beserta informasi
- * pemilik/pengubah multi-user ({@code assigned_to} / {@code updated_by}) pada {@link javax.swing.JTable}.
+ * <h2>Table Model Swing 11 Kolom Prospek B2B (Pola MVC JTable)</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 1 — UI Data Model ({@code com.teknotama.crm.ui}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-001}, {@code UR.TCRM.01-002}, {@code UR.TCRM.01-009}.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-003} (tampil kolom termasuk {@code assigned_to}/{@code updated_by}), {@code SRS.TCRM.01-021} (sorting {@code TableRowSorter}).</li>
+ *     <li><b>Traceability SDD:</b> Section 5.2.1.1 ({@code LeadTableModel}), Section 6.2 (Transient Data).</li>
+ *     <li><b>Sintaks &amp; Konsep Java Swing Kunci:</b>
+ *         <ul>
+ *             <li>Ekstensi {@link AbstractTableModel} memisahkan data dari komponen tampilan {@code JTable} (pola MVC).</li>
+ *             <li>{@link #fireTableDataChanged()} memberi sinyal otomatis ke {@code JTable} dan {@code TableRowSorter}
+ *                 untuk menggambar ulang baris setelah sinkronisasi cloud.</li>
+ *             <li>Override {@link #getColumnClass(int)} mengembalikan {@code Long.class} untuk kolom {@code COL_ID}
+ *                 agar {@code TableRowSorter} mengurutkan ID secara numerik (1, 2, 10), bukan alfabetis ("1", "10", "2").</li>
+ *             <li>Java 17 {@code switch} expression ({@code case X -> ...}) pada {@link #getValueAt(int, int)}.</li>
+ *         </ul>
+ *     </li>
+ * </ul>
  */
 public class LeadTableModel extends AbstractTableModel {
 
@@ -41,6 +56,7 @@ public class LeadTableModel extends AbstractTableModel {
 
     private final List<Lead> rows = new ArrayList<>();
 
+    /** Mengganti seluruh isi baris model dengan hasil kueri terbaru lalu memicu refresh visual {@code JTable}. */
     public void setLeads(List<Lead> leads) {
         rows.clear();
         if (leads != null) {
@@ -49,6 +65,7 @@ public class LeadTableModel extends AbstractTableModel {
         fireTableDataChanged();
     }
 
+    /** Mengembalikan salinan read-only daftar prospek yang sedang tampil (dipakai oleh Ekspor CSV). */
     public List<Lead> getLeads() {
         return Collections.unmodifiableList(rows);
     }
@@ -77,6 +94,7 @@ public class LeadTableModel extends AbstractTableModel {
 
     @Override
     public Class<?> getColumnClass(int columnIndex) {
+        // Penting agar TableRowSorter memakai Comparator angka pada kolom ID dan StatusCellRenderer membaca tipe tepat.
         if (columnIndex == COL_ID) {
             return Long.class;
         }
@@ -102,6 +120,7 @@ public class LeadTableModel extends AbstractTableModel {
         };
     }
 
+    // Menampilkan pemilik; bila diubah oleh rekan tim berbeda, tampilkan indikator "(upd: NamaPengubah)".
     private String formatOwnerInfo(String owner, String updater) {
         String o = safeOrDash(owner);
         String u = safeOrDash(updater);

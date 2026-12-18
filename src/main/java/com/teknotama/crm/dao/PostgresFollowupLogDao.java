@@ -15,8 +15,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Implementasi PostgreSQL (dan kompatibel H2 PostgreSQL Mode) untuk {@link FollowupLogDao}
- * menggunakan 100% {@link PreparedStatement} dan JOIN ke {@code users}.
+ * <h2>Implementasi PostgreSQL DAO Riwayat Follow-Up ({@code followup_logs})</h2>
+ * <ul>
+ *     <li><b>Lapisan Arsitektur:</b> Layer 3 — Data Access Implementation ({@code com.teknotama.crm.dao}).</li>
+ *     <li><b>Traceability URS:</b> {@code UR.TCRM.01-004}, {@code UR.TCRM.01-008}, {@code NFR.TCRM.01-001}, {@code NFR.TCRM.01-004}.</li>
+ *     <li><b>Traceability SRS:</b> {@code SRS.TCRM.01-013}, {@code SRS.TCRM.01-020}, {@code UC-03}, {@code UC-06}.</li>
+ *     <li><b>Traceability SDD:</b> Section 4.3 (indeks {@code idx_logs_lead_id(lead_id, log_date DESC)}), Section 5.2.3.2, Section 6.1.1.</li>
+ *     <li><b>Sintaks &amp; Konsep Java &amp; SQL Kunci:</b>
+ *         {@code INNER JOIN users} mengambil nama penulis ({@code author_name}) dari {@code author_id},
+ *         pengurutan {@code ORDER BY fl.log_date DESC, fl.id DESC} memanfaatkan indeks {@code idx_logs_lead_id},
+ *         serta konversi {@code java.sql.Date.valueOf(LocalDate)} dan {@code Date.toLocalDate()}.</li>
+ * </ul>
  */
 public class PostgresFollowupLogDao implements FollowupLogDao {
 
@@ -30,6 +39,7 @@ public class PostgresFollowupLogDao implements FollowupLogDao {
 
     @Override
     public List<FollowupLog> findByLeadId(long leadId) throws SQLException {
+        // JOIN users agar setiap baris log langsung membawa nama asli anggota tim pembuat catatan.
         String sql = """
                 SELECT fl.id, fl.lead_id, fl.author_id, u.full_name AS author_name,
                        fl.log_date, fl.note_content, fl.created_at
