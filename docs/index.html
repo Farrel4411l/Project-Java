@@ -993,6 +993,11 @@
         <h2>2. Distribusi Installer Aplikasi Siap Pakai Lintas OS (Zero <code>.env</code> Setup)</h2>
         <p>Untuk pengguna akhir (Mitra PT Teknotama &amp; Penguji): tinggal unduh, instal, klik ikon Desktop, dan langsung login tanpa setup teknis.</p>
       </div>
+      <div>
+        <a class="btn-dl" href="https://drive.google.com/drive/folders/1Mo6KLDwlurm5iVqfgcavmgntz3sMRqlo?usp=sharing" target="_blank" rel="noopener">
+          &#128193; Buka Folder Google Drive Rilis
+        </a>
+      </div>
     </div>
 
     <div class="installer-banner">
@@ -1134,8 +1139,11 @@
   </footer>
 
   <script>
-    // Jika ingin menautkan tombol Installer di web publik langsung ke Google Drive khusus Dosen & Mitra, isi URL-nya di sini:
-    const PARTNER_DRIVE_RELEASE_URL = "";
+    const PARTNER_DRIVE_URLS = {
+      folder: "https://drive.google.com/drive/folders/1Mo6KLDwlurm5iVqfgcavmgntz3sMRqlo?usp=sharing",
+      win: "https://drive.google.com/uc?export=download&id=1TBdpaMMSUuMjYDOAIYZZxJ9crWfqL58d",
+      universal: "https://drive.google.com/uc?export=download&id=1HfAahI1Qq7OckzhkjMYyYOMGolHPoVxB"
+    };
 
     const CATALOG = {
       deck: {
@@ -1484,8 +1492,21 @@
       }
     }
 
-    // Deteksi OS otomatis untuk seksi Installer
+    // Deteksi OS otomatis & sambungkan tautan unduhan langsung Google Drive saat diakses via Web
     function initOsDetection() {
+      const isLocal = window.location.protocol === "file:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+      const winUrl = isLocal ? "../installers/TeknotamaCRM-Setup-2.1.0-Windows-x64.exe" : PARTNER_DRIVE_URLS.win;
+      const univUrl = isLocal ? "../installers/TeknotamaCRM-2.1.0-Universal-macOS-Linux-Win.zip" : PARTNER_DRIVE_URLS.universal;
+
+      document.querySelectorAll("#card-win a.btn-dl").forEach(a => {
+        a.href = winUrl;
+        if (!isLocal) { a.target = "_blank"; a.rel = "noopener"; }
+      });
+      document.querySelectorAll("#card-mac a.btn-dl, #card-linux a.btn-dl").forEach(a => {
+        a.href = univUrl;
+        if (!isLocal) { a.target = "_blank"; a.rel = "noopener"; }
+      });
+
       const ua = (navigator.userAgent || navigator.platform || "").toLowerCase();
       let os = "win";
       if (ua.includes("mac")) os = "mac";
@@ -1494,37 +1515,30 @@
       const title = document.getElementById("detected-title");
       const sub = document.getElementById("detected-sub");
       const btn = document.getElementById("primary-download-btn");
+      if (!isLocal) { btn.target = "_blank"; btn.rel = "noopener"; }
 
       if (os === "mac") {
         document.getElementById("card-mac").classList.add("active-os");
         title.textContent = "Paket Teknotama B2B CRM v2.1.0 untuk macOS";
         sub.textContent = "Paket siap pakai untuk macOS (.dmg via CI / Universal .command 2,36 MB) — tanpa setup .env.";
         btn.innerHTML = "&#11015; Unduh Paket macOS";
-        btn.href = "../installers/TeknotamaCRM-2.1.0-Universal-macOS-Linux-Win.zip";
+        btn.href = univUrl;
         btn.setAttribute("onclick", "return handleInstallerDownload(event, 'universal')");
       } else if (os === "linux") {
         document.getElementById("card-linux").classList.add("active-os");
         title.textContent = "Paket Teknotama B2B CRM v2.1.0 untuk Linux (Ubuntu/Debian)";
         sub.textContent = "Paket siap pakai untuk Linux (.deb via CI / Universal .sh 2,36 MB) — tanpa setup .env.";
         btn.innerHTML = "&#11015; Unduh Paket Linux";
-        btn.href = "../installers/TeknotamaCRM-2.1.0-Universal-macOS-Linux-Win.zip";
+        btn.href = univUrl;
         btn.setAttribute("onclick", "return handleInstallerDownload(event, 'universal')");
       } else {
         document.getElementById("card-win").classList.add("active-os");
+        btn.href = winUrl;
       }
     }
 
     function handleInstallerDownload(evt, kind) {
-      const isLocal = window.location.protocol === "file:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-      if (isLocal) return true;
-      if (PARTNER_DRIVE_RELEASE_URL && PARTNER_DRIVE_RELEASE_URL.startsWith("http")) {
-        window.open(PARTNER_DRIVE_RELEASE_URL, "_blank", "noopener");
-        evt.preventDefault();
-        return false;
-      }
-      evt.preventDefault();
-      document.getElementById("installer-info-modal").style.display = "flex";
-      return false;
+      return true; // Tautan href sudah langsung mengarah ke unduhan langsung Google Drive (web) atau berkas lokal (file://)
     }
 
     initOsDetection();
