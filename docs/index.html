@@ -828,19 +828,19 @@
     <div class="deck-feature">
       <div class="deck-thumb-wrap" onclick="openPreview('deck')" title="Klik untuk Preview Slide Interaktif di Web">
         <img src="./preview/slides/slide_01.png" alt="Cover Pitch Deck Teknotama B2B CRM v2.1" />
-        <span class="deck-thumb-badge">&#9654; Klik Preview 11 Slide</span>
+        <span class="deck-thumb-badge">&#9654; Klik Preview 12 Slide</span>
       </div>
       <div class="deck-info">
-        <div class="tag">Materi Presentasi &amp; Sidang &middot; PowerPoint (.pptx)</div>
+        <div class="tag">Materi Presentasi &amp; Sidang &middot; PowerPoint Modern Tech (.pptx)</div>
         <h3>Pitch Deck — Teknotama B2B CRM (TCRM v2.1)</h3>
         <p>
-          Terdiri atas <strong>6 Slide Inti Presentasi 3 Menit</strong> (Masalah Empiris Mitra, Produk Hidup &amp; Installer Zero-Setup,
-          Two-Tier Private Storage <code>BR-07</code>, Human-in-the-Loop AI <code>BR-06</code>, Verifikasi <code>43/43</code> JUnit 5, &amp; Dampak Operasional)
-          ditambah <strong>5 Slide Appendix Teknis</strong> untuk sesi Tanya Jawab. Dilengkapi catatan pembicara di setiap slide.
+          Terdiri atas <strong>6 Slide Inti Presentasi 3 Menit</strong> (Masalah Empiris Mitra 64% Lepas, Produk Hidup &amp; Installer Lintas OS,
+          Dua Pilar Arsitektur Cloud &amp; AI, Verifikasi <code>54/54</code> Uji Lulus 100%, &amp; Transformasi Operasional + QR Portal)
+          ditambah <strong>6 Slide Lampiran Teknis (<code>A1–A6</code>)</strong> untuk sesi Tanya Jawab.
         </p>
         <div class="card-actions">
           <button class="btn-preview" onclick="openPreview('deck')">&#128065; Preview Slide Interaktif di Web</button>
-          <a class="btn-dl" href="./deck/Final_Pitch_Deck_TCRM_v2.1.pptx" download>&#11015; Unduh .pptx Asli (900 KB)</a>
+          <a class="btn-dl" href="./deck/Final_Pitch_Deck_TCRM_v2.1.pptx" download>&#11015; Unduh .pptx Asli (3,2 MB)</a>
         </div>
       </div>
     </div>
@@ -1101,7 +1101,7 @@
     </div>
 
     <div class="preview-doc-tabs" id="pv-tabs">
-      <button data-key="deck" onclick="openPreview('deck')">Pitch Deck (11 Slide)</button>
+      <button data-key="deck" onclick="openPreview('deck')">Pitch Deck (12 Slide)</button>
       <button data-key="p09" onclick="openPreview('p09')">P09 Rancangan</button>
       <button data-key="p10" onclick="openPreview('p10')">P10 URS v2.1</button>
       <button data-key="p11_srs" onclick="openPreview('p11_srs')">P11 SRS v2.1</button>
@@ -1147,10 +1147,10 @@
 
     const CATALOG = {
       deck: {
-        title: "Pitch Deck Presentasi — Teknotama B2B CRM v2.1 (11 Slide)",
+        title: "Pitch Deck Modern — Teknotama B2B CRM v2.1 (12 Slide: 6 Inti + 6 Lampiran Q&A)",
         type: "slides",
         path: "./deck/Final_Pitch_Deck_TCRM_v2.1.pptx",
-        dlLabel: "Unduh .pptx (900 KB)"
+        dlLabel: "Unduh .pptx (3,2 MB)"
       },
       p09: {
         title: "P09 — Rancangan Proyek 1 Halaman",
@@ -1206,14 +1206,15 @@
       { index: 1, tag: "01", note: "[0:00 - 0:20 | Cover] Selamat siang Pak Ihsan. Saya Farrel, mempresentasikan Teknotama B2B CRM versi 2.1 — aplikasi desktop kolaboratif siap instal lintas OS yang dirancang dari masalah nyata PT Teknotama Prakarsa Mulia untuk menutup kebocoran prospek proyek IT mereka." },
       { index: 2, tag: "02", note: "[0:20 - 0:50 | Masalah] Dari wawancara dengan Pak Bram, prospek masuk 35–45 per semester, namun yang gagal closing mencapai 20–30 prospek (hampir 2x lipat dari yang deal) akibat catatan di Notes HP pribadi, alasan gagal tidak terekap, dan foto lapangan tercecer di WA." },
       { index: 3, tag: "03", note: "[0:50 - 1:30 | Produk & Semi-Demo 20 dtk] Melalui Portal Distribusi Mitra, pengguna mengunduh native installer lintas OS (.exe/.dmg/.deb) ber-Least-Privilege tanpa edit .env, sementara GitHub publik tetap 0 secret. (+ Opsional klik aplikasi live 20 detik)." },
-      { index: 4, tag: "04", note: "[1:30 - 2:05 | 2 Inovasi] Kiri: Two-Tier Object Storage (BR-07, foto <= 5 MB di private bucket ber-Signed URL 300 dtk, 0 BYTEA, Fail-Closed Anti-Orphan). Kanan: Human-in-the-Loop Gemini AI (BR-06, draf siap salin, Closing Rate % 100% deterministik di Java)." },
-      { index: 5, tag: "05", note: "[2:05 - 2:32 | Kualitas & Keamanan] 34 kelas Java dalam 4-Layer bersih (0 setLayout(null), SwingWorker, PBKDF2 65.536 iterasi, ACID 4 tabel 3NF). Terlacak dari 10 URS -> 25 SRS monotonik -> 43/43 automated test JUnit 5 (9 suite) & 11/11 Blackbox lulus 100%." },
-      { index: 6, tag: "06", note: "[2:32 - 2:50 | Penutup] Mengubah pencatatan manual tercecer menjadi pipeline B2B kolaboratif siap instal bagi Tim Marketing Teknotama, lengkap dengan instrumen UAT & SUS. Siap sesi tanya jawab 1 menit." },
-      { index: 7, tag: "A1", appendix: true, note: "[Appendix Q&A A1 — Keamanan Installer] Pemisahan Kanal Kode Publik (0 secret) vs Kanal Portal Mitra (native installer jpackage dengan role khusus tcrm_app_client ber-RLS, tanpa izin DROP/ALTER/superuser)." },
-      { index: 8, tag: "A2", appendix: true, note: "[Appendix Q&A A2 — Arsitektur 4-Layer & 3NF] Pemisahan Layer 1 Swing UI, Layer 2 Service, Layer 3 PostgresDAO, Layer 4 ConfigLoader/DatabaseManager (prepareThreshold=0 ke PgBouncer port 6543)." },
-      { index: 9, tag: "A3", appendix: true, note: "[Appendix Q&A A3 — Matriks Posisi 2x2] Mengapa bukan Excel atau Salesforce: TCRM v2.1 menempati sweet spot tim B2B ringkas dengan disiplin out-of-scope BR-06 & BR-07." },
-      { index: 10, tag: "A4", appendix: true, note: "[Appendix Q&A A4 — Traceability] Rantai utuh 10 bukti wawancara INT -> 10 URS -> 25 SRS berprioritas monotonik (56% Tinggi, 28% Sedang, 16% Rendah) -> 34 kelas Java -> 43 test JUnit." },
-      { index: 11, tag: "A5", appendix: true, note: "[Appendix Q&A A5 — Anti-Orphan Storage] Detail penghapusan Fail-Closed: objek fisik di bucket lead-docs wajib terhapus terlebih dahulu sebelum baris metadata dihapus dari PostgreSQL." }
+      { index: 4, tag: "04", note: "[1:30 - 2:05 | Dua Pilar Arsitektur] Kiri: Two-Tier Object Storage (BR-07, foto <= 5 MB di private bucket ber-Signed URL 300 dtk, 0 kolom BYTEA, Anti-Orphan). Kanan: Human-in-the-Loop Gemini AI (BR-06, ringkasan 2 kalimat, 0 auto-send, Closing Rate % 100% deterministik di Java)." },
+      { index: 5, tag: "05", note: "[2:05 - 2:32 | Kualitas & Keamanan] 54/54 pengujian lulus 100% (43 uji otomatis JUnit 5 + 11 uji Blackbox Cloud): kebal injeksi & sandi PBKDF2, transaksi ACID bebas sampah cloud, anti-freeze & cadangan offline, serta teruji siap instal lintas OS." },
+      { index: 6, tag: "06", note: "[2:32 - 2:50 | Dampak & QR Portal] Mengubah pencatatan pribadi yang tercecer menjadi pipeline B2B kolaboratif siap pakai bagi Tim Marketing Teknotama, lengkap dengan QR Code Portal 1-Link untuk seluruh dokumen P09-P13 & installer." },
+      { index: 7, tag: "A1", appendix: true, note: "[Lampiran Q&A A1 — Keamanan Distribusi] Pemisahan Kanal Kode Publik (0 secret) vs Kanal Portal Mitra (native installer jpackage dengan role khusus tcrm_app_client ber-RLS, tanpa izin DROP/ALTER/superuser)." },
+      { index: 8, tag: "A2", appendix: true, note: "[Lampiran Q&A A2 — Arsitektur 4-Layer & 3NF] Pemisahan Layer 1 Swing UI, Layer 2 Service, Layer 3 PostgresDAO, Layer 4 ConfigLoader/DatabaseManager (prepareThreshold=0 ke PgBouncer port 6543)." },
+      { index: 9, tag: "A3", appendix: true, note: "[Lampiran Q&A A3 — Matriks Posisi] Mengapa bukan Excel atau Salesforce: TCRM v2.1 menempati area optimal tim B2B ringkas dengan disiplin out-of-scope BR-06 & BR-07." },
+      { index: 10, tag: "A4", appendix: true, note: "[Lampiran Q&A A4 — Traceability] Rantai utuh 10 bukti wawancara INT -> 10 URS -> 25 SRS berprioritas monotonik (56% Tinggi, 28% Sedang, 16% Rendah) -> 34 kelas Java -> 54 pengujian lulus." },
+      { index: 11, tag: "A5", appendix: true, note: "[Lampiran Q&A A5 — Anti-Orphan Storage] Detail penghapusan Fail-Closed: objek fisik di bucket lead-docs wajib terhapus terlebih dahulu sebelum baris metadata dihapus dari PostgreSQL." },
+      { index: 12, tag: "A6", appendix: true, note: "[Lampiran Q&A A6 — Rincian 9 Suite JUnit 5] Bukti 43/43 pengujian otomatis lulus 100% secara offline menggunakan H2 Mode PostgreSQL & Mock HTTP Server." }
     ];
 
     let activeKey = "deck";
