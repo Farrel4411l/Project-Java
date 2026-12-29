@@ -351,7 +351,8 @@ public class LeadFormDialog extends JDialog {
             return;
         }
 
-        // Persistensi ke tabel leads & followup_logs berjalan atomik dalam satu transaksi JDBC melalui SwingWorker (F-08).
+        // Persistensi ke tabel leads & followup_logs berjalan atomik dalam satu transaksi JDBC melalui SwingWorker (F-08):
+        // bila salah satu catatan log gagal disimpan, perubahan prospek ikut di-rollback agar data selalu konsisten.
         setSavingState(true);
         SwingWorker<Void, Void> worker = new SwingWorker<>() {
             @Override

@@ -423,6 +423,8 @@ public class MainFrame extends JFrame {
     }
 
     private void configureTableSorter() {
+        // Komparator tanggal kustom: prospek tanpa tanggal ("-" / kosong) digeser ke urutan paling bawah ("9999-99-99")
+        // saat user mengklik kolom Jadwal Follow-Up untuk diurutkan menaik (SRS.TCRM.01-022).
         tableSorter.setComparator(LeadTableModel.COL_FOLLOWUP_DATE, Comparator.comparing(val -> {
             String s = val == null ? "" : val.toString().trim();
             return (s.isEmpty() || "-".equals(s)) ? "9999-99-99" : s;
@@ -446,11 +448,15 @@ public class MainFrame extends JFrame {
     }
 
     private void applySearchAndFilter() {
+        // Debounce 250 ms: me-restart timer setiap ketikan baru sehingga kueri ILIKE ke Supabase
+        // hanya dikirim sekali ketika pengguna berhenti mengetik selama 0,25 detik (hemat bandwidth & koneksi pooler).
         searchDebounceTimer.restart();
     }
 
     private void updateDetailPreview() {
         Lead lead = getSelectedLead();
+        // AtomicLong menaikkan nomor urut request; bila user klik baris A lalu cepat klik baris B,
+        // hasil muat log baris A yang selesai belakangan akan mendeteksi nomornya sudah usang dan otomatis diabaikan.
         long reqId = detailRequestSeq.incrementAndGet();
         if (lead == null) {
             detailPreviewArea.setText("Pilih satu prospek pada tabel untuk melihat kebutuhan BOQ, kendala kunjungan, "
@@ -854,8 +860,10 @@ public class MainFrame extends JFrame {
      * tanpa memblokir Event Dispatch Thread Swing ({@code SRS.TCRM.01-003}).
      */
     public final void syncFromCloud(boolean backgroundPoll) {
+        // compareAndSet(false, true) adalah kunci atomik bebas race-condition: hanya 1 thread sync yang boleh jalan.
         if (!syncInProgress.compareAndSet(false, true)) {
-            // Jangan buang aksi pencarian/filter/tombol manual ketika auto-polling sedang berjalan (F-03).
+            // Jangan buang aksi pencarian/filter/tombol manual ketika auto-polling 30 detik sedang berjalan (F-03):
+            // tandai pendingManualSync = true agar begitu polling selesai, pencarian terbaru user langsung dieksekusi!
             if (!backgroundPoll) {
                 pendingManualSync.set(true);
             }
@@ -877,7 +885,9 @@ public class MainFrame extends JFrame {
         SwingWorker<SyncResult, Void> worker = new SwingWorker<>() {
             @Override
             protected SyncResult doInBackground() throws Exception {
+                // 1. Ambil daftar utuh untuk menghitung 4 Kartu KPI secara akurat (tidak terpengaruh filter pencarian).
                 List<Lead> allLeads = leadDao.findAll();
+                // 2. Jika tidak ada kata kunci pencarian maupun filter status, pakai daftar yang sama tanpa kueri kedua!
                 List<Lead> visibleLeads = ((query == null || query.isBlank()) && statusFilter == null)
                         ? allLeads
                         : leadDao.searchAndFilter(query, statusFilter);
@@ -916,6 +926,7 @@ public class MainFrame extends JFrame {
                         showDbError("Gagal memuat daftar prospek dari Supabase Cloud", ex);
                     }
                 }
+                // Bila selama proses sync tadi user sempat mengetik pencarian/mengubah filter, jalankan ulang segera.
                 if (pendingManualSync.getAndSet(false)) {
                     syncFromCloud(false);
                 }

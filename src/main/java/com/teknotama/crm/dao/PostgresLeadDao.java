@@ -218,10 +218,13 @@ public class PostgresLeadDao implements LeadDao {
 
         long originalId = lead.getId();
         try (Connection conn = databaseManager.getConnection()) {
+            // Simpan status auto-commit awal, lalu matikan auto-commit untuk memulai 1 Transaksi Atomik (ACID).
+            // Tujuannya: simpan data induk 'leads' dan riwayat anak 'followup_logs' wajib sukses bersama-sama!
             boolean originalAutoCommit = conn.getAutoCommit();
             conn.setAutoCommit(false);
             try {
                 if (originalId <= 0) {
+                    // Cabang 1: Prospek baru -> INSERT ke tabel 'leads' & tangkap primary key SERIAL id yang baru dibuat.
                     try (PreparedStatement ps = conn.prepareStatement(insertLeadSql, new String[]{"id"})) {
                         bindLeadFields(ps, lead);
                         ps.executeUpdate();
@@ -235,6 +238,7 @@ public class PostgresLeadDao implements LeadDao {
                         }
                     }
                 } else {
+                    // Cabang 2: Prospek lama -> UPDATE kolom data & perbarui updated_at = NOW() di server.
                     try (PreparedStatement ps = conn.prepareStatement(updateLeadSql)) {
                         bindLeadFields(ps, lead);
                         ps.setLong(15, originalId);
@@ -242,6 +246,7 @@ public class PostgresLeadDao implements LeadDao {
                     }
                 }
 
+                // Cabang 3: Simpan seluruh baris catatan follow-up baru (append-only) menggunakan ID prospek induk di atas.
                 if (newLogs != null && !newLogs.isEmpty()) {
                     try (PreparedStatement logPs = conn.prepareStatement(insertLogSql, new String[]{"id"})) {
                         for (FollowupLog log : newLogs) {
@@ -264,9 +269,12 @@ public class PostgresLeadDao implements LeadDao {
                     }
                 }
 
+                // Seluruh pernyataan INSERT/UPDATE berhasil -> permanenkan transaksi ke PostgreSQL!
                 conn.commit();
                 return lead;
             } catch (SQLException | RuntimeException ex) {
+                // Jika terjadi kegagalan di tengah jalan (misal koneksi putus saat menulis log ke-2),
+                // ROLLBACK membatalkan penuh baris 'leads' dan pulihkan ID memori agar tidak muncul duplikat saat klik Simpan ulang.
                 try {
                     conn.rollback();
                 } catch (SQLException rollbackEx) {

@@ -102,6 +102,8 @@ public class GeminiAiService {
             );
         }
 
+        // Graceful Degradation (NFR.TCRM.01-003): bila GEMINI_API_KEY belum diisi, aplikasi TIDAK error,
+        // melainkan otomatis menyajikan ringkasan deterministik & template draf lokal siap pakai.
         if (!isConfigured()) {
             return buildFallbackFollowup(
                     lead,
@@ -112,11 +114,13 @@ public class GeminiAiService {
 
         String prompt = buildFollowupPrompt(lead, logs);
         try {
+            // Panggil Gemini REST API (timeout 15 detik), bersihkan markdown code-fence jika ada, lalu parse JSON via Gson.
             String jsonText = callGeminiJson(prompt);
             JsonObject obj = JsonParser.parseString(stripCodeFences(jsonText)).getAsJsonObject();
             String summary = getStringOrFallback(obj, "executiveSummary", buildDeterministicSummary(lead, logs));
             String waDraft = getStringOrFallback(obj, "whatsappDraft", buildTemplateWhatsapp(lead));
             String emailDraft = getStringOrFallback(obj, "emailDraft", buildTemplateEmail(lead));
+            // Kembalikan Java 17 immutable record FollowupSuggestion; sesuai BR-06 hanya untuk disalin manual oleh manusia.
             return new FollowupSuggestion(
                     summary,
                     waDraft,
@@ -276,6 +280,8 @@ public class GeminiAiService {
         payload.add("contents", contents);
         payload.add("generationConfig", genConfig);
 
+        // Keamanan API Key: dikirim pada header HTTP 'x-goog-api-key' (terenkripsi TLS), BUKAN di query parameter URL
+        // agar kunci rahasia tidak bocor ke log proxy atau pesan exception URL.
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(endpointUrl))
                 .timeout(timeout)
@@ -318,6 +324,8 @@ public class GeminiAiService {
                 continue;
             }
             String text = partObj.get("text").getAsString();
+            // Penting untuk model Gemini 3.x: part dengan "thought": true berisi proses berpikir internal model,
+            // sehingga harus dilewati agar yang diparsing Gson adalah objek JSON jawaban akhir yang bersih.
             boolean isThought = partObj.has("thought")
                     && partObj.get("thought").isJsonPrimitive()
                     && partObj.get("thought").getAsBoolean();

@@ -126,7 +126,10 @@ public class CsvExporter {
         if (raw == null) {
             return "";
         }
+        // Langkah 1: Cegah eksekusi rumus berbahaya di Excel (=, +, -, @, Tab) & lindungi nomor +62...
         String sanitized = sanitizeFormulaInjection(raw);
+        // Langkah 2 (RFC 4180): Jika teks mengandung koma, kutip ganda, atau baris baru, bungkus dengan "..."
+        // dan gandakan tanda kutip internal (" menjadi "") agar kolom Excel tidak bergeser/pecah.
         boolean needsQuote = sanitized.indexOf(',') >= 0
                 || sanitized.indexOf('"') >= 0
                 || sanitized.indexOf('\n') >= 0
@@ -141,6 +144,7 @@ public class CsvExporter {
         if (value.isEmpty()) {
             return value;
         }
+        // Menambahkan apostrof (') di depan karakter pemicu formula memaksa Excel memperlakukannya sebagai teks murni.
         char first = value.charAt(0);
         if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t') {
             return "'" + value;

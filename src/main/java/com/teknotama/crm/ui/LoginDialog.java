@@ -154,8 +154,10 @@ public class LoginDialog extends JDialog {
 
     private void onLoginClick() {
         String username = usernameField.getText() == null ? "" : usernameField.getText().trim();
+        // Keamanan Swing: getPassword() mengembalikan char[] (bukan String langsung) agar jejak sandi tidak menumpuk di String Pool.
         char[] passwordChars = passwordField.getPassword();
         String password = new String(passwordChars);
+        java.util.Arrays.fill(passwordChars, '\0'); // Segera nol-kan buffer array karakter sandi dari memori!
 
         if (username.isEmpty() || password.isEmpty()) {
             feedbackLabel.setForeground(new Color(0xB9, 0x1C, 0x1C));
@@ -165,15 +167,17 @@ public class LoginDialog extends JDialog {
 
         setLoadingState(true, "Memverifikasi kredensial ke Supabase Cloud...");
 
-        // Jalankan kueri JDBC & PBKDF2 hash check di luar EDT lewat SwingWorker.
+        // Jalankan kueri JDBC & PBKDF2 hash check di luar EDT lewat SwingWorker agar jendela login & progress bar tetap responsif.
         SwingWorker<LoginResult, Void> worker = new SwingWorker<>() {
             @Override
             protected LoginResult doInBackground() throws Exception {
+                // 1. Cari user berdasarkan username secara case-insensitive (LOWER(username) = LOWER(?)) di Supabase.
                 Optional<User> userOpt = userDao.findByUsername(username);
                 if (userOpt.isEmpty()) {
                     return LoginResult.failed("Username tidak ditemukan.");
                 }
                 User user = userOpt.get();
+                // 2. Cocokkan sandi dengan PBKDF2-HMAC-SHA256 (65.536 iterasi + salt unik) secara constant-time.
                 if (!PasswordHasher.verify(password, user.getPasswordHash())) {
                     return LoginResult.failed("Kata sandi salah.");
                 }

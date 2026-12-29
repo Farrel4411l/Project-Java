@@ -32,7 +32,7 @@
   {
     "index": 7,
     "image": "preview/slides/slide_07.png",
-    "notes": ""
+    "notes": "[MENU KOMANDO TANYA JAWAB 1 MENIT — KLIK KARTU MANA PUN SAAT SLIDE SHOW]\nSaat penguji mengajukan pertanyaan teknis atau kodingan, langsung klik kartu topik yang sesuai di layar ini untuk membuka potongan kode Java asli beserta poin jawabannya, lalu klik tombol '← Menu Q&A' di pojok kanan atas untuk kembali ke menu ini."
   },
   {
     "index": 8,
@@ -47,16 +47,36 @@
   {
     "index": 10,
     "image": "preview/slides/slide_10.png",
-    "notes": ""
+    "notes": "Gunakan slide ini bila penguji menanyakan bukti hashing PBKDF2 atau bagaimana konsistensi database dijaga saat menyimpan prospek beserta log follow-up."
   },
   {
     "index": 11,
     "image": "preview/slides/slide_11.png",
-    "notes": ""
+    "notes": "Gunakan slide ini saat penguji menanyakan alasan tidak memakai BLOB/BYTEA, keamanan bucket foto, atau pencegahan orphan file."
   },
   {
     "index": 12,
     "image": "preview/slides/slide_12.png",
+    "notes": "Gunakan slide ini saat ditanya soal SwingWorker/EDT, tanggal validasi, SQL Injection, PgBouncer port 6543, atau cara kerja installer lintas OS."
+  },
+  {
+    "index": 13,
+    "image": "preview/slides/slide_13.png",
+    "notes": "Gunakan slide ini saat ditanya soal cara kerja Gemini AI, rumus Closing Rate, ekspor CSV Excel, atau pewarnaan sorting JTable."
+  },
+  {
+    "index": 14,
+    "image": "preview/slides/slide_14.png",
+    "notes": ""
+  },
+  {
+    "index": 15,
+    "image": "preview/slides/slide_15.png",
+    "notes": ""
+  },
+  {
+    "index": 16,
+    "image": "preview/slides/slide_16.png",
     "notes": ""
   }
 ]

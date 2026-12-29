@@ -148,6 +148,8 @@ public class SupabaseStorageService {
      */
     public String buildStoragePath(long leadId, String originalFileName) {
         String raw = originalFileName == null ? "" : originalFileName.trim();
+        // Keamanan Path Traversal: buang seluruh segmen direktori ('/' atau '\') dan pola '..' agar penyerang
+        // tidak bisa menulis keluar dari folder bucket 'leads/{leadId}/' (misal '../../etc/passwd').
         int slashIdx = Math.max(raw.lastIndexOf('/'), raw.lastIndexOf('\\'));
         String baseName = slashIdx >= 0 ? raw.substring(slashIdx + 1) : raw;
         baseName = baseName.replace("..", "");
@@ -156,10 +158,12 @@ public class SupabaseStorageService {
         String stem = dotIdx > 0 ? baseName.substring(0, dotIdx) : baseName;
         String ext = dotIdx > 0 ? baseName.substring(dotIdx).toLowerCase(Locale.ROOT) : "";
 
+        // Whitelist ekstensi ketat sesuai BR-07 (.jpg, .jpeg, .png, .webp).
         if (!ALLOWED_EXTENSIONS.contains(ext)) {
             ext = ".jpg";
         }
 
+        // Ganti spasi & simbol khusus menjadi underscore '_' agar URL REST & Signed URL selalu aman tanpa karakter ilegal.
         String sanitizedStem = stem.replaceAll("[^a-zA-Z0-9_-]+", "_")
                 .replaceAll("_+", "_")
                 .replaceAll("^_+|_+$", "");
@@ -170,6 +174,7 @@ public class SupabaseStorageService {
             sanitizedStem = sanitizedStem.substring(0, 64);
         }
 
+        // Sisipkan UUID v4 acak 128-bit agar dua foto bernama sama ('foto.jpg') tidak pernah saling menimpa di bucket.
         String safeFileName = sanitizedStem + ext;
         return "leads/" + leadId + "/" + UUID.randomUUID() + "_" + safeFileName;
     }
@@ -221,6 +226,8 @@ public class SupabaseStorageService {
                 + encodeSingleSegment(bucket) + "/" + encodePathSegments(storagePath);
 
         try {
+            // Kirim biner foto langsung ke endpoint REST Supabase Storage via Java 17 HttpClient (HTTPS port 443).
+            // Header 'x-upsert: false' mencegah penimpaan berkas lama secara tidak sengaja.
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(endpoint))
                     .timeout(timeout)
@@ -291,6 +298,8 @@ public class SupabaseStorageService {
             );
         }
 
+        // Bucket 'lead-docs' bersifat PRIVATE (tidak bisa dibuka publik). Untuk melihat foto, aplikasi meminta
+        // token Signed URL sementara yang otomatis kedaluwarsa setelah 300 detik (5 menit) sesuai NFR.TCRM.01-001.
         int effectiveExpires = expiresInSeconds > 0 ? expiresInSeconds : DEFAULT_SIGNED_URL_EXPIRES_SECONDS;
         String endpoint = supabaseUrl + "/storage/v1/object/sign/"
                 + encodeSingleSegment(bucket) + "/" + encodePathSegments(storagePath.trim());
@@ -432,6 +441,7 @@ public class SupabaseStorageService {
             if (response.statusCode() >= 200 && response.statusCode() < 300) {
                 return new DeleteResult(true, "Objek foto berhasil dihapus dari Supabase Storage.");
             }
+            // Idempotensi HTTP 404: jika objek memang sudah tiada di bucket, anggap bersih agar metadata DB aman dihapus.
             if (response.statusCode() == 404) {
                 return new DeleteResult(true, "Objek sudah tidak ditemukan di bucket (dianggap bersih).");
             }

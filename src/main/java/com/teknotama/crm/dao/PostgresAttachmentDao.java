@@ -38,6 +38,8 @@ public class PostgresAttachmentDao implements AttachmentDao {
 
     @Override
     public List<LeadAttachment> findByLeadId(long leadId) throws SQLException {
+        // LEFT JOIN ke tabel users agar nama pengunggah (uploaded_by_name) tetap tampil walau relasi opsional,
+        // serta ORDER BY uploaded_at DESC memanfaatkan indeks idx_attachments_lead_id (SDD Sec. 4.4).
         String sql = """
                 SELECT a.id, a.lead_id, a.uploaded_by, u.full_name AS uploaded_by_name,
                        a.file_name, a.mime_type, a.file_size_bytes, a.storage_bucket,
@@ -48,8 +50,10 @@ public class PostgresAttachmentDao implements AttachmentDao {
                 ORDER BY a.uploaded_at DESC, a.id DESC
                 """;
         List<LeadAttachment> attachments = new ArrayList<>();
+        // try-with-resources otomatis menutup Connection dan PreparedStatement begitu selesai dipakai.
         try (Connection conn = databaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
+            // Parameter '?' ke-1 diisi ID prospek secara type-safe (bebas SQL Injection).
             ps.setLong(1, leadId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -62,6 +66,7 @@ public class PostgresAttachmentDao implements AttachmentDao {
 
     @Override
     public LeadAttachment insert(LeadAttachment attachment) throws SQLException {
+        // Hanya menyimpan metadata & storage_path ringan ke PostgreSQL (0 kolom BYTEA sesuai BR-07).
         String sql = """
                 INSERT INTO lead_attachments (
                     lead_id, uploaded_by, file_name, mime_type, file_size_bytes,
@@ -69,17 +74,20 @@ public class PostgresAttachmentDao implements AttachmentDao {
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
                 """;
+        // new String[]{"id"} memerintahkan JDBC mengembalikan nilai SERIAL id yang baru dibuat database.
         try (Connection conn = databaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, new String[]{"id"})) {
             ps.setLong(1, attachment.getLeadId());
             ps.setLong(2, attachment.getUploadedBy());
             ps.setString(3, safeTrim(attachment.getFileName()));
             ps.setString(4, safeTrim(attachment.getMimeType()));
+            // Nilai file_size_bytes dijaga oleh constraint DB: CHECK (file_size_bytes > 0 AND file_size_bytes <= 5242880).
             ps.setLong(5, attachment.getFileSizeBytes());
             String bucket = safeTrim(attachment.getStorageBucket());
             ps.setString(6, bucket.isEmpty() ? "lead-docs" : bucket);
             ps.setString(7, safeTrim(attachment.getStoragePath()));
             String caption = attachment.getCaption();
+            // Jika caption dikosongkan user, simpan sebagai SQL NULL yang bersih (bukan string kosong).
             if (caption == null || caption.isBlank()) {
                 ps.setNull(8, Types.VARCHAR);
             } else {
@@ -88,6 +96,7 @@ public class PostgresAttachmentDao implements AttachmentDao {
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
+                    // Pattern matching Java 17 'instanceof Number n' aman untuk tipe Integer (PG) maupun Long (H2).
                     Object key = keys.getObject(1);
                     if (key instanceof Number n) {
                         attachment.setId(n.longValue());
@@ -100,6 +109,7 @@ public class PostgresAttachmentDao implements AttachmentDao {
 
     @Override
     public boolean delete(long id) throws SQLException {
+        // Dipanggil HANYA setelah objek fisik di bucket Supabase Storage berhasil dihapus (anti-orphan SRS-016).
         String sql = "DELETE FROM lead_attachments WHERE id = ?";
         try (Connection conn = databaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

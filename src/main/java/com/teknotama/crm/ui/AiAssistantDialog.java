@@ -168,14 +168,17 @@ public class AiAssistantDialog extends JDialog {
         SwingWorker<FollowupSuggestion, Void> worker = new SwingWorker<>() {
             @Override
             protected FollowupSuggestion doInBackground() throws Exception {
+                // Tahap 1 (Worker Thread): tarik seluruh kronologi log lintas marketing untuk prospek ini dari tabel followup_logs.
                 List<FollowupLog> logs = (logDao != null && lead.getId() > 0)
                         ? logDao.findByLeadId(lead.getId())
                         : List.of();
+                // Tahap 2 (Worker Thread): kirim konteks ke GeminiAiService (otomatis fallback lokal jika offline/timeout 15 dtk).
                 return aiService.generateFollowupDraft(lead, logs);
             }
 
             @Override
             protected void done() {
+                // Tahap 3 (Kembali ke EDT): aman memperbarui komponen teks Swing tanpa risiko race condition tampilan.
                 setBusyState(false);
                 try {
                     FollowupSuggestion suggestion = get();

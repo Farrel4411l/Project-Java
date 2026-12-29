@@ -270,6 +270,8 @@ public class AttachmentDialog extends JDialog {
         }
 
         Path selectedPath = chooser.getSelectedFile().toPath();
+        // Validasi tahap awal di sisi klien (ekstensi .jpg/.jpeg/.png/.webp & ukuran <= 5 MB sesuai BR-07)
+        // sebelum menghabiskan kuota upload jaringan ke Supabase Storage.
         List<String> validationErrors = storageService.validateImageFile(selectedPath);
         if (!validationErrors.isEmpty()) {
             JOptionPane.showMessageDialog(
@@ -297,6 +299,7 @@ public class AttachmentDialog extends JDialog {
         long uploaderId = currentUser != null && currentUser.getId() > 0 ? currentUser.getId() : 1L;
 
         setBusyState(true, "Mengunggah foto ke private bucket Supabase Storage & menyimpan metadata...");
+        // Two-Tier Upload via SwingWorker: (1) unggah biner ke private bucket -> (2) simpan storage_path ke PostgreSQL.
         SwingWorker<UploadOutcome, Void> worker = new SwingWorker<>() {
             @Override
             protected UploadOutcome doInBackground() {
@@ -469,10 +472,12 @@ public class AttachmentDialog extends JDialog {
         SwingWorker<PreviewOutcome, Void> worker = new SwingWorker<>() {
             @Override
             protected PreviewOutcome doInBackground() {
+                // 1. Minta token Signed URL sementara (berumur 300 detik) karena bucket lead-docs tertutup dari akses publik.
                 SignedUrlResult signedRes = storageService.createSignedUrl(selected.getStoragePath(), PREVIEW_EXPIRES_SECONDS);
                 if (!signedRes.success()) {
                     return new PreviewOutcome(false, null, signedRes.message());
                 }
+                // 2. Unduh byte gambar melalui Signed URL tersebut, lalu kecilkan proporsional dengan interpolasi bilinear.
                 DownloadResult dlRes = storageService.downloadBytesFromUrl(signedRes.signedUrl());
                 if (!dlRes.success()) {
                     return new PreviewOutcome(false, null, dlRes.message());

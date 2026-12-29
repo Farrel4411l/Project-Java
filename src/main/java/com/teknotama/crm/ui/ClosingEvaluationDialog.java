@@ -267,6 +267,8 @@ public class ClosingEvaluationDialog extends JDialog {
         int mIdx = monthCombo.getSelectedIndex();
         Integer month = mIdx > 0 ? mIdx : null;
 
+        // 1. Hitung 5 indikator angka secara 100% DETERMINISTIK di Java (ClosingEvaluator, aturan BR-05)
+        // agar persentase Closing Rate tidak pernah mengalami halusinasi angka LLM.
         ClosingEvaluator.EvaluationSummary summary = evaluator.evaluate(allLeads, year, month);
         totalVal.setText(String.valueOf(summary.totalLeads()));
         wonVal.setText(String.valueOf(summary.wonCount()));
