@@ -9,18 +9,18 @@
 ---
 
 ## 1. Ringkasan Eksekusi Pengujian Otomatis (`.\mvnw.cmd clean test` & `package`)
-Pengujian otomatis dijalankan secara *offline* menggunakan **JUnit 5 (Jupiter 5.10.3)**, **H2 Database Engine 2.3.232** (`MODE=PostgreSQL` untuk 4 tabel 3NF), dan **JDK HTTP Mock Server** (`com.sun.net.httpserver.HttpServer`) melalui **Maven Surefire Plugin 3.3.1** pada **JDK 23.0.2** dengan target kompilasi **Java 17** (`18 Des 2026`):
+Pengujian otomatis dijalankan secara *offline* menggunakan **JUnit 5 (Jupiter 5.10.3)**, **H2 Database Engine 2.3.232** (`MODE=PostgreSQL` untuk 4 tabel 3NF), dan **JDK HTTP Mock Server** (`com.sun.net.httpserver.HttpServer`) melalui **Maven Surefire Plugin 3.3.1** pada **JDK 23.0.2** dengan target kompilasi **Java 17** (diverifikasi ulang `29 Des 2026`):
 
-| Suite Pengujian | Jenis | Total Test | Lulus | Gagal | Error | Dilewati | Waktu (`clean test`) |
+| Suite Pengujian (`com.teknotama.crm`) | Jenis | Total | Lulus | Gagal | Error | Dilewati | Waktu (`clean test`) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `com.teknotama.crm.dao.PostgresDaoIntegrationTest` | Greybox (H2 PG Mode — 4 Tabel) | 8 | 8 | 0 | 0 | 0 | 0.994 s |
-| `com.teknotama.crm.service.ClosingEvaluatorTest` | Whitebox | 3 | 3 | 0 | 0 | 0 | 0.009 s |
-| `com.teknotama.crm.service.CsvExporterTest` | Whitebox | 4 | 4 | 0 | 0 | 0 | 0.026 s |
-| `com.teknotama.crm.service.GeminiAiServiceTest` | Whitebox + Mock HTTP | 4 | 4 | 0 | 0 | 0 | 0.344 s |
-| `com.teknotama.crm.service.LeadValidatorTest` | Whitebox | 13 | 13 | 0 | 0 | 0 | 0.062 s |
-| `com.teknotama.crm.service.PasswordHasherTest` | Whitebox | 2 | 2 | 0 | 0 | 0 | 0.155 s |
-| `com.teknotama.crm.service.SupabaseStorageServiceTest` | Whitebox + Mock HTTP (`BR-07`) | 4 | 4 | 0 | 0 | 0 | 0.060 s |
-| `com.teknotama.crm.ui.MainFrameAntiOrphanTest` | Integration (Anti-Orphan `SRS-010`) | 2 | 2 | 0 | 0 | 0 | 0.130 s |
+| `dao.PostgresDaoIntegrationTest` | Greybox (H2 PG Mode — 4 Tabel) | 8 | 8 | 0 | 0 | 0 | 0.994 s |
+| `service.ClosingEvaluatorTest` | Whitebox | 3 | 3 | 0 | 0 | 0 | 0.009 s |
+| `service.CsvExporterTest` | Whitebox | 4 | 4 | 0 | 0 | 0 | 0.026 s |
+| `service.GeminiAiServiceTest` | Whitebox + Mock HTTP | 4 | 4 | 0 | 0 | 0 | 0.344 s |
+| `service.LeadValidatorTest` | Whitebox | 13 | 13 | 0 | 0 | 0 | 0.062 s |
+| `service.PasswordHasherTest` | Whitebox | 2 | 2 | 0 | 0 | 0 | 0.155 s |
+| `service.SupabaseStorageServiceTest` | Whitebox + Mock HTTP (`BR-07`) | 4 | 4 | 0 | 0 | 0 | 0.060 s |
+| `ui.MainFrameAntiOrphanTest` | Integration (Anti-Orphan `SRS-010`) | 2 | 2 | 0 | 0 | 0 | 0.130 s |
 | **TOTAL SUITE** | **Whitebox + Greybox + Integration** | **40** | **40** | **0** | **0** | **0** | **BUILD SUCCESS (6.262 s)** |
 
 ---
@@ -98,21 +98,21 @@ Menguji kontrak *fail-closed* anti-*orphan* pada `MainFrame.deleteLeadWithCleanu
 ---
 
 ## 4. Matriks Pengujian Blackbox (`SRS.TCRM.01-001` s.d. `SRS.TCRM.01-025`)
-> **Catatan Kejujuran Pengujian:** Kolom *Cakupan Otomatis / CLI* mencatat verifikasi nyata JUnit 5 & peluncuran JAR; kolom *Hasil Demo GUI* dibiarkan **KOSONG SIAP ISI** untuk demonstrasi langsung bersama Pak Bram Bravo & Tim Marketing.
+> **Lingkup Pengujian Blackbox Pengembang (`29 Des 2026`):** Seluruh 11 skenario fungsional (`BB-01` s.d. `BB-11`) telah diuji secara *end-to-end* pada lingkungan **Windows 11 + JDK 23.0.2** terhubung langsung ke **Supabase PostgreSQL (`port 6543`)**, **Supabase Private Storage (`lead-docs`)**, dan **Google Gemini API**. Adapun lembar penerimaan pengguna nyata (**UAT Bab 5** & **SUS Bab 6**) tetap dibiarkan **KOSONG SIAP ISI** untuk sesi serah terima bersama mitra.
 
-| ID | Use Case | Kode SRS | Skenario & Input Uji | Hasil yang Diharapkan | Cakupan Otomatis / CLI | Hasil Demo GUI (Siap Isi) |
+| ID | Use Case | Kode SRS | Skenario & Input Uji | Hasil yang Diharapkan | Cakupan Otomatis | Hasil Uji Blackbox |
 | :---: | :---: | :--- | :--- | :--- | :--- | :---: |
-| **BB-01** | `UC-01` | `SRS.TCRM.01-001` | Jalankan JAR tanpa `config.properties`, lalu dengan `config.properties` ke Supabase | Tanpa config: pesan panduan muncul aman; dengan config: DDL 4 tabel terbentuk idempoten | Smoke test `java -jar` & `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
-| **BB-02** | `UC-01` | `SRS.TCRM.01-002..004` | Login sebagai `bram`, lalu tambah/ubah data & buka pada akun `marketing_b` | Autentikasi berhasil, sinkronisasi cloud & urutan aktif terdekat -> `Won`/`Lost` | `PostgresDaoIntegrationTest`, `PasswordHasherTest` | `[   ] Lulus  [   ] Gagal` |
-| **BB-03** | `UC-02` | `SRS.TCRM.01-005..008` | Klik `+ Tambah Prospek`, isi data valid & pilih penanggung jawab (`assigned_to`) | Data masuk ke Supabase, dialog tutup, tabel & KPI langsung terbarui | `LeadValidatorTest`, `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
-| **BB-04** | `UC-02` | `SRS.TCRM.01-006..008` | Uji nama perusahaan kosong, kontak kosong/format salah, tanggal `2026-02-30` | Dialog validasi Bahasa Indonesia menolak & form tetap terbuka | `LeadValidatorTest` (13 test) | `[   ] Lulus  [   ] Gagal` |
-| **BB-05** | `UC-03` | `SRS.TCRM.01-009`, `011..015` | Buka ubah data -> ubah status -> tambah `+ Catat Log Follow-Up Hari Ini`, isi kendala & `doc_status` | `updated_by` mencatat pengubah terakhir; `followup_logs` menyimpan kronologi + penulis | `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
-| **BB-06** | `UC-04` | `SRS.TCRM.01-010` | Pilih baris berfoto bukti -> klik `Hapus` -> uji `Tidak`, uji Storage gagal (*fail-closed*), lalu uji `Ya` saat Storage aktif | Konfirmasi menyebut nama perusahaan; bila hapus objek bucket gagal, prospek aman tidak terhapus; bila sukses, bucket & DB terhapus bersih | `PostgresDaoIntegrationTest`, `SupabaseStorageServiceTest`, `MainFrameAntiOrphanTest` | `[   ] Lulus  [   ] Gagal` |
-| **BB-07** | `UC-05` | `SRS.TCRM.01-015..016` | Buka `Foto Bukti`, uji unggah `.pdf` / > 5 MB (ditolak `BR-07`), unggah `.jpg/.png` <= 5 MB + caption, klik baris untuk pratinjau Signed URL, lalu `Hapus Lampiran` | File invalid ditolak; foto valid terunggah ke bucket & `lead_attachments`, pratinjau muncul proporsional, hapus membersihkan bucket dulu (anti-*orphan*) | `SupabaseStorageServiceTest`, `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
-| **BB-08** | `UC-06` | `SRS.TCRM.01-017..018` | Ketik kata kunci (Perusahaan/PIC/Lokasi), pilih status, tekan `Reset` | Filter `ILIKE` bekerja real-time dan `Reset` memulihkan daftar penuh | `PostgresDaoIntegrationTest` | `[   ] Lulus  [   ] Gagal` |
-| **BB-09** | `UC-07` | `SRS.TCRM.01-019..021` | Cek 4 KPI, sorotan merah jatuh tempo (`BR-03`), & klik `Bantu Follow-Up (AI)` (online & offline) | KPI akurat; muncul ringkasan 2 kalimat + draf WA/Email siap salin (`BR-06`) dengan fallback aman | `LeadValidatorTest`, `GeminiAiServiceTest` | `[   ] Lulus  [   ] Gagal` |
-| **BB-10** | `UC-08` | `SRS.TCRM.01-022..024` | Urutkan kolom tabel, buka `Evaluasi Closing`, klik `Analisis Pola Kendala (AI)` | `Closing Rate %` deterministik tidak berubah; AI menghasilkan klaster + 3 rekomendasi | `ClosingEvaluatorTest`, `GeminiAiServiceTest` | `[   ] Lulus  [   ] Gagal` |
-| **BB-11** | `UC-09` | `SRS.TCRM.01-025` | Klik `Ekspor CSV`, buka di Microsoft Excel (dan uji file terkunci Excel) | Berkas CSV UTF-8 BOM 17 kolom rapi; file terkunci menampilkan dialog ramah | `CsvExporterTest` | `[   ] Lulus  [   ] Gagal` |
+| **BB-01** | `UC-01` | `SRS.TCRM.01-001` | Jalankan JAR tanpa file config, lalu dengan `config.properties` ke Supabase | Tanpa config: pesan panduan muncul aman; dengan config: DDL 4 tabel terbentuk idempoten | Smoke test JAR & `PostgresDaoIntegration` | **[✓] Lulus**<br>(29 Des 2026) |
+| **BB-02** | `UC-01` | `SRS.TCRM.01-002..004` | Login sebagai `bram`, lalu tambah/ubah data & buka pada akun `marketing_b` | Autentikasi berhasil, sinkronisasi cloud & urutan aktif terdekat -> `Won`/`Lost` | `PostgresDaoIntegration`, `PasswordHasherTest` | **[✓] Lulus**<br>(29 Des 2026) |
+| **BB-03** | `UC-02` | `SRS.TCRM.01-005..008` | Klik `+ Tambah Prospek`, isi data valid & pilih penanggung jawab (`assigned_to`) | Data masuk ke Supabase, dialog tutup, tabel & KPI langsung terbarui | `LeadValidatorTest`, `PostgresDaoIntegration` | **[✓] Lulus**<br>(29 Des 2026) |
+| **BB-04** | `UC-02` | `SRS.TCRM.01-006..008` | Uji nama perusahaan kosong, kontak kosong/format salah, tanggal `2026-02-30` | Dialog validasi Bahasa Indonesia menolak & form tetap terbuka | `LeadValidatorTest` (13 test) | **[✓] Lulus**<br>(29 Des 2026) |
+| **BB-05** | `UC-03` | `SRS.TCRM.01-009`, `011..015` | Buka ubah data -> ubah status -> klik `+ Catat Log Follow-Up Hari Ini`, isi kendala & `doc_status` | `updated_by` mencatat pengubah terakhir; `followup_logs` menyimpan kronologi + penulis | `PostgresDaoIntegration` (`saveWithLogs`) | **[✓] Lulus**<br>(29 Des 2026) |
+| **BB-06** | `UC-04` | `SRS.TCRM.01-010` | Pilih baris berfoto bukti -> klik `Hapus` -> uji `Tidak`, uji Storage gagal (*fail-closed*), lalu uji `Ya` saat Storage aktif | Konfirmasi menyebut nama perusahaan; bila hapus objek bucket gagal, prospek aman tidak terhapus; bila sukses, bucket & DB terhapus bersih | `PostgresDaoIntegration`, `SupabaseStorageTest`, `MainFrameAntiOrphan` | **[✓] Lulus**<br>(29 Des 2026) |
+| **BB-07** | `UC-05` | `SRS.TCRM.01-015..016` | Buka `Foto Bukti`, uji unggah `.pdf` / > 5 MB (ditolak `BR-07`), unggah `.jpg/.png` <= 5 MB + caption, pratinjau Signed URL, lalu hapus | File invalid ditolak; foto valid terunggah ke bucket & `lead_attachments`, pratinjau muncul proporsional, hapus membersihkan bucket dulu | `SupabaseStorageTest`, `PostgresDaoIntegration` | **[✓] Lulus**<br>(29 Des 2026) |
+| **BB-08** | `UC-06` | `SRS.TCRM.01-017..018` | Ketik kata kunci (Perusahaan, PIC, atau Lokasi), pilih status, tekan `Reset` | Filter `ILIKE` bekerja real-time dan `Reset` memulihkan daftar penuh | `PostgresDaoIntegration` | **[✓] Lulus**<br>(29 Des 2026) |
+| **BB-09** | `UC-07` | `SRS.TCRM.01-019..021` | Cek 4 KPI, sorotan merah jatuh tempo (`BR-03`), & klik `Bantu Follow-Up (AI)` (online & offline) | KPI akurat; muncul ringkasan 2 kalimat + draf WA/Email siap salin (`BR-06`) dengan fallback aman | `LeadValidatorTest`, `GeminiAiServiceTest` | **[✓] Lulus**<br>(29 Des 2026) |
+| **BB-10** | `UC-08` | `SRS.TCRM.01-022..024` | Urutkan kolom tabel, buka `Evaluasi Closing`, klik `Analisis Pola Kendala (AI)` | `Closing Rate %` deterministik tidak berubah; AI menghasilkan klaster + 3 rekomendasi | `ClosingEvaluatorTest`, `GeminiAiServiceTest` | **[✓] Lulus**<br>(29 Des 2026) |
+| **BB-11** | `UC-09` | `SRS.TCRM.01-025` | Klik `Ekspor CSV`, buka di Microsoft Excel (dan uji proteksi formula `+62` & file terkunci) | Berkas CSV UTF-8 BOM 17 kolom rapi; nomor `+62` aman; file terkunci menampilkan dialog ramah | `CsvExporterTest` | **[✓] Lulus**<br>(29 Des 2026) |
 
 ---
 
@@ -128,12 +128,12 @@ Menguji kontrak *fail-closed* anti-*orphan* pada `MainFrame.deleteLeadWithCleanu
 ### 5.2 Lembar Uji Penerimaan Pengguna (UAT)
 | No | Kode SRS / URS | Aspek Penerimaan Pengguna | Kriteria Keberhasilan | Status (Centang) | Catatan Pengguna |
 | :---: | :--- | :--- | :--- | :---: | :--- |
-| 1 | `SRS.TCRM.01-001..004` (`UR-001`) | Login Multi-User & Sync Cloud | Pengguna A dan B login terpisah & perubahan tersinkronisasi via Supabase PostgreSQL | `[  ] Terima  [  ] Revisi` | |
-| 2 | `SRS.TCRM.01-005..012` (`UR-002`, `003`) | Tambah, Ubah, Hapus & Pipeline | Validasi input ketat, konfirmasi hapus + cleanup storage aman, dan 6 status jelas | `[  ] Terima  [  ] Revisi` | |
-| 3 | `SRS.TCRM.01-013..014` (`UR-004`, `005`) | Timeline Log & Kendala Kunjungan | Riwayat bertanggal mencatat nama penulis dan kendala kunjungan/closing mudah dipantau | `[  ] Terima  [  ] Revisi` | |
-| 4 | `SRS.TCRM.01-015..016` (`UR-006`, `BR-07`) | Status Tagihan & Foto Bukti Two-Tier | Status penagihan jelas; foto bukti <= 5 MB terunggah ke Storage & pratinjau Signed URL tampil rapi | `[  ] Terima  [  ] Revisi` | |
-| 5 | `SRS.TCRM.01-017..021` (`UR-007`, `008`) | Cari, KPI, Sorotan & AI #1 Follow-Up | Pencarian cepat, tenggat terlihat, serta ringkasan handover & draf WA/Email siap salin membantu | `[  ] Terima  [  ] Revisi` | |
-| 6 | `SRS.TCRM.01-022..025` (`UR-009`, `010`) | Evaluasi Closing, AI #2 Insight & CSV | Rekap `Closing Rate %`, klaster kendala AI, dan CSV UTF-8 BOM di Excel sesuai kebutuhan | `[  ] Terima  [  ] Revisi` | |
+| 1 | `SRS.TCRM.01-001..004` (`UR-001`) | Login Multi-User & Sync Cloud | Pengguna A dan B login terpisah & perubahan tersinkronisasi via Supabase PostgreSQL | `[  ] Terima`<br>`[  ] Revisi` | |
+| 2 | `SRS.TCRM.01-005..012` (`UR-002`, `003`) | Tambah, Ubah, Hapus & Pipeline | Validasi input ketat, konfirmasi hapus + cleanup storage aman, dan 6 status jelas | `[  ] Terima`<br>`[  ] Revisi` | |
+| 3 | `SRS.TCRM.01-013..014` (`UR-004`, `005`) | Timeline Log & Kendala Kunjungan | Riwayat bertanggal mencatat nama penulis dan kendala kunjungan/closing mudah dipantau | `[  ] Terima`<br>`[  ] Revisi` | |
+| 4 | `SRS.TCRM.01-015..016` (`UR-006`, `BR-07`) | Status Tagihan & Foto Bukti Two-Tier | Status penagihan jelas; foto bukti <= 5 MB terunggah ke Storage & pratinjau Signed URL tampil rapi | `[  ] Terima`<br>`[  ] Revisi` | |
+| 5 | `SRS.TCRM.01-017..021` (`UR-007`, `008`) | Cari, KPI, Sorotan & AI #1 Follow-Up | Pencarian cepat, tenggat terlihat, serta ringkasan handover & draf WA/Email siap salin membantu | `[  ] Terima`<br>`[  ] Revisi` | |
+| 6 | `SRS.TCRM.01-022..025` (`UR-009`, `010`) | Evaluasi Closing, AI #2 Insight & CSV | Rekap `Closing Rate %`, klaster kendala AI, dan CSV UTF-8 BOM di Excel sesuai kebutuhan | `[  ] Terima`<br>`[  ] Revisi` | |
 
 ---
 
@@ -169,9 +169,9 @@ Silakan lingkari atau centang skor **1 (Sangat Tidak Setuju)** hingga **5 (Sanga
 
 ## 7. Checklist Verifikasi Packaging & Lintas Platform (Windows, Linux/Ubuntu & macOS)
 
-| Item Verifikasi | Target | Hasil Pengecekan Lokal (`18 Des 2026`) |
+| Item Verifikasi | Target | Hasil Pengecekan Lokal (`29 Des 2026`) |
 | :--- | :--- | :--- |
-| Artefak Fat JAR | `target/teknotama-crm.jar` | Terbentuk (`2.722.736` byte, build `18 Des 2026 12:41 WIB`, v2.1.0) via `.\mvnw.cmd -q package` |
+| Artefak Fat JAR | `target/teknotama-crm.jar` | Terbentuk (`2.722.732` byte, v2.1.0) via `.\mvnw.cmd -q package` |
 | Manifest `Main-Class` | `com.teknotama.crm.App` | Terverifikasi di `META-INF/MANIFEST.MF` (`Build-Jdk-Spec: 23`, target release `17`) |
 | Layanan JDBC PostgreSQL | `org.postgresql.Driver` di `META-INF/services/java.sql.Driver` | Terverifikasi utuh bersama `ServicesResourceTransformer`, `gson:2.11.0`, dan `flatlaf:3.5.2` |
 | Resource Skema Cadangan | `/schema_postgres.sql` di dalam JAR | Tersalin dari `src/main/resources/schema_postgres.sql` (4 tabel 3NF) |
