@@ -1,0 +1,143 @@
+name: Build Cross-OS Native Installers (jpackage)
+
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_partner_config:
+        description: "Sertakan config.properties Least-Privilege dari GitHub Secrets ke paket installer mitra"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  package-native:
+    name: Native Installer (${{ matrix.os_label }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os_label: windows-x64
+            runner: windows-latest
+            pkg_type: exe
+            artifact_name: TeknotamaCRM-2.1.0-Windows-x64-Installer
+          - os_label: macos
+            runner: macos-latest
+            pkg_type: dmg
+            artifact_name: TeknotamaCRM-2.1.0-macOS-Installer
+          - os_label: linux-x64
+            runner: ubuntu-latest
+            pkg_type: deb
+            artifact_name: TeknotamaCRM-2.1.0-Linux-amd64-Installer
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Temurin JDK 21 (jpackage + jlink + Target Java 17)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Install Linux Packaging Dependencies (fakeroot & binutils)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fakeroot binutils
+
+      - name: Run Automated Test Suite & Build Shaded Fat JAR
+        run: mvn -B clean package
+
+      - name: Stage jpackage Input Bundle (JAR + Optional Least-Privilege Partner Config)
+        shell: bash
+        env:
+          BUNDLE_CONFIG: ${{ inputs.bundle_partner_config }}
+          SECRET_DB_URL: ${{ secrets.TCRM_DB_URL }}
+          SECRET_DB_USER: ${{ secrets.TCRM_DB_USER }}
+          SECRET_DB_PASS: ${{ secrets.TCRM_DB_PASS }}
+          SECRET_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SECRET_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SECRET_SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          mkdir -p build-stage/input build-stage/dist
+          cp target/teknotama-crm.jar build-stage/input/teknotama-crm.jar
+          if [ "$BUNDLE_CONFIG" != "false" ] && [ -n "$SECRET_DB_URL" ] && [ -n "$SECRET_DB_USER" ] && [ -n "$SECRET_DB_PASS" ]; then
+            cat > build-stage/input/config.properties <<EOF
+          DB_URL=${SECRET_DB_URL}
+          DB_USER=${SECRET_DB_USER}
+          DB_PASS=${SECRET_DB_PASS}
+          GEMINI_API_KEY=${SECRET_GEMINI_KEY}
+          GEMINI_MODEL=gemini-3.5-flash-lite
+          supabase.url=${SECRET_SUPABASE_URL}
+          supabase.key=${SECRET_SUPABASE_KEY}
+          supabase.storage.bucket=lead-docs
+          EOF
+            echo "Injected Least-Privilege partner configuration from encrypted GitHub Secrets."
+          else
+            echo "No partner secrets injected; building clean standalone installer."
+          fi
+
+      - name: Build Custom Minimal Runtime & Native Installer via jpackage (Windows .exe)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          jpackage `
+            --type ${{ matrix.pkg_type }} `
+            --name "TeknotamaCRM" `
+            --app-version "2.1.0" `
+            --vendor "PT Teknotama Prakarsa Mulia" `
+            --description "Teknotama B2B CRM v2.1 - Pencatatan Prospek B2B & Jadwal Follow-Up" `
+            --input "build-stage/input" `
+            --main-jar "teknotama-crm.jar" `
+            --main-class "com.teknotama.crm.App" `
+            --icon "packaging/icons/tcrm.ico" `
+            --dest "build-stage/dist" `
+            --add-modules "java.base,java.desktop,java.sql,java.naming,java.net.http,java.security.jgss,java.security.sasl,java.xml,java.logging,java.management,jdk.crypto.ec" `
+            --win-shortcut `
+            --win-menu `
+            --win-menu-group "Teknotama B2B CRM" `
+            --win-dir-chooser `
+            --win-per-user-install `
+            --java-options "-Dfile.encoding=UTF-8"
+
+      - name: Build Custom Minimal Runtime & Native Installer via jpackage (macOS .dmg)
+        if: runner.os == 'macOS'
+        run: |
+          jpackage \
+            --type ${{ matrix.pkg_type }} \
+            --name "TeknotamaCRM" \
+            --app-version "2.1.0" \
+            --vendor "PT Teknotama Prakarsa Mulia" \
+            --input "build-stage/input" \
+            --main-jar "teknotama-crm.jar" \
+            --main-class "com.teknotama.crm.App" \
+            --dest "build-stage/dist" \
+            --add-modules "java.base,java.desktop,java.sql,java.naming,java.net.http,java.security.jgss,java.security.sasl,java.xml,java.logging,java.management,jdk.crypto.ec" \
+            --java-options "-Dfile.encoding=UTF-8"
+
+      - name: Build Custom Minimal Runtime & Native Installer via jpackage (Linux .deb)
+        if: runner.os == 'Linux'
+        run: |
+          jpackage \
+            --type ${{ matrix.pkg_type }} \
+            --name "teknotama-crm" \
+            --app-version "2.1.0" \
+            --vendor "PT Teknotama Prakarsa Mulia" \
+            --description "Teknotama B2B CRM v2.1 - Pencatatan Prospek B2B & Jadwal Follow-Up" \
+            --input "build-stage/input" \
+            --main-jar "teknotama-crm.jar" \
+            --main-class "com.teknotama.crm.App" \
+            --dest "build-stage/dist" \
+            --linux-shortcut \
+            --linux-menu-group "Office" \
+            --java-options "-Dfile.encoding=UTF-8"
+
+      - name: Upload Private Build Artifact (Restricted to Authenticated Collaborators)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: build-stage/dist/*
+          retention-days: 30

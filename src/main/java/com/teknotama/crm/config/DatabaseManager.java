@@ -62,20 +62,46 @@ public class DatabaseManager {
     /**
      * Mengeksekusi skema DDL {@code schema_postgres.sql} (4 tabel 3NF: {@code users}, {@code leads},
      * {@code followup_logs}, {@code lead_attachments} + 5 indeks) secara idempoten ({@code CREATE ... IF NOT EXISTS}).
+     * <p>
+     * Apabila keempat tabel inti sudah tersedia dan dapat diakses (misalnya saat dijalankan oleh paket installer
+     * end-user menggunakan akun PostgreSQL <i>Least-Privilege</i> {@code tcrm_app_client} tanpa hak DDL {@code CREATE}
+     * pada {@code schema public}), metode ini otomatis melewati eksekusi DDL dalam satu pemeriksaan cepat.
      *
-     * @throws SQLException apabila koneksi gagal atau sintaks DDL ditolak basis data
+     * @throws SQLException apabila koneksi gagal atau sintaks DDL ditolak basis data yang masih kosong
      */
     public void initializeSchema() throws SQLException {
-        String schemaSql = loadSchemaSql();
-        String cleanedSql = stripSqlComments(schemaSql);
         // try-with-resources menjamin koneksi & statement selalu ditutup walau terjadi error di tengah eksekusi.
-        try (Connection conn = getConnection(); Statement stmt = conn.createStatement()) {
-            for (String statement : cleanedSql.split(";")) {
-                String trimmed = statement.trim();
-                if (!trimmed.isEmpty()) {
-                    stmt.execute(trimmed);
+        try (Connection conn = getConnection()) {
+            if (areCoreTablesReady(conn)) {
+                return;
+            }
+            String schemaSql = loadSchemaSql();
+            String cleanedSql = stripSqlComments(schemaSql);
+            try (Statement stmt = conn.createStatement()) {
+                for (String statement : cleanedSql.split(";")) {
+                    String trimmed = statement.trim();
+                    if (!trimmed.isEmpty()) {
+                        stmt.execute(trimmed);
+                    }
                 }
             }
+        }
+    }
+
+    /**
+     * Memeriksa dalam satu query ringan apakah keempat tabel 3NF sudah terbentuk dan dapat dibaca oleh role aktif.
+     */
+    private boolean areCoreTablesReady(Connection conn) {
+        String probeSql = "SELECT "
+                + "(SELECT COUNT(*) FROM users WHERE 1 = 0) + "
+                + "(SELECT COUNT(*) FROM leads WHERE 1 = 0) + "
+                + "(SELECT COUNT(*) FROM followup_logs WHERE 1 = 0) + "
+                + "(SELECT COUNT(*) FROM lead_attachments WHERE 1 = 0)";
+        try (Statement probe = conn.createStatement()) {
+            probe.executeQuery(probeSql).close();
+            return true;
+        } catch (SQLException ex) {
+            return false;
         }
     }
 

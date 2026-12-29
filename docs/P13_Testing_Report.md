@@ -13,19 +13,20 @@ Pengujian otomatis dijalankan secara *offline* menggunakan **JUnit 5 (Jupiter 5.
 
 | Suite Pengujian (`com.teknotama.crm`) | Jenis | Total | Lulus | Gagal | Error | Dilewati | Waktu (`clean test`) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `dao.PostgresDaoIntegrationTest` | Greybox (H2 PG Mode — 4 Tabel) | 8 | 8 | 0 | 0 | 0 | 0.994 s |
-| `service.ClosingEvaluatorTest` | Whitebox | 3 | 3 | 0 | 0 | 0 | 0.009 s |
-| `service.CsvExporterTest` | Whitebox | 4 | 4 | 0 | 0 | 0 | 0.026 s |
-| `service.GeminiAiServiceTest` | Whitebox + Mock HTTP | 4 | 4 | 0 | 0 | 0 | 0.344 s |
-| `service.LeadValidatorTest` | Whitebox | 13 | 13 | 0 | 0 | 0 | 0.062 s |
-| `service.PasswordHasherTest` | Whitebox | 2 | 2 | 0 | 0 | 0 | 0.155 s |
-| `service.SupabaseStorageServiceTest` | Whitebox + Mock HTTP (`BR-07`) | 4 | 4 | 0 | 0 | 0 | 0.060 s |
-| `ui.MainFrameAntiOrphanTest` | Integration (Anti-Orphan `SRS-010`) | 2 | 2 | 0 | 0 | 0 | 0.130 s |
-| **TOTAL SUITE** | **Whitebox + Greybox + Integration** | **40** | **40** | **0** | **0** | **0** | **BUILD SUCCESS (6.262 s)** |
+| `config.ConfigLoaderTest` | Whitebox (Resolusi Installer Lintas OS) | 3 | 3 | 0 | 0 | 0 | 0.143 s |
+| `dao.PostgresDaoIntegrationTest` | Greybox (H2 PG Mode — 4 Tabel) | 8 | 8 | 0 | 0 | 0 | 0.919 s |
+| `service.ClosingEvaluatorTest` | Whitebox | 3 | 3 | 0 | 0 | 0 | 0.010 s |
+| `service.CsvExporterTest` | Whitebox | 4 | 4 | 0 | 0 | 0 | 0.025 s |
+| `service.GeminiAiServiceTest` | Whitebox + Mock HTTP | 4 | 4 | 0 | 0 | 0 | 0.326 s |
+| `service.LeadValidatorTest` | Whitebox | 13 | 13 | 0 | 0 | 0 | 0.058 s |
+| `service.PasswordHasherTest` | Whitebox | 2 | 2 | 0 | 0 | 0 | 0.107 s |
+| `service.SupabaseStorageServiceTest` | Whitebox + Mock HTTP (`BR-07`) | 4 | 4 | 0 | 0 | 0 | 0.059 s |
+| `ui.MainFrameAntiOrphanTest` | Integration (Anti-Orphan `SRS-010`) | 2 | 2 | 0 | 0 | 0 | 0.125 s |
+| **TOTAL SUITE (9 SUITE)** | **Whitebox + Greybox + Integration** | **43** | **43** | **0** | **0** | **0** | **BUILD SUCCESS (7.245 s)** |
 
 ---
 
-## 2. Rincian Pengujian Whitebox (JUnit 5 — 30 Test Case Lulus)
+## 2. Rincian Pengujian Whitebox (JUnit 5 — 33 Test Case Lulus)
 
 ### 2.1 `LeadValidatorTest` (13 Test Case — 13 Lulus)
 Menguji seluruh cabang logika aturan bisnis `BR-01` s.d. `BR-04` (`SRS.TCRM.01-006..008`, `011`, `012`) serta status tertutup `LeadStatus.isClosed()`:
@@ -74,6 +75,12 @@ Menguji Two-Tier Storage (`SRS.TCRM.01-016`, `UC-05`, `BR-07`, `NFR.TCRM.01-001`
 2. `buildStoragePathShouldSanitizeTraversalAndSpecialCharacters` — memverifikasi sanitasi `../../etc/passwd foto survey #1 (Ciawi).PNG` menjadi jalur aman `leads/{id}/{uuid}_...` tanpa *path traversal* maupun spasi.
 3. `uploadImageShouldSendSupabaseHeadersAndFallbackGracefullyWhenUnconfigured` — memverifikasi *graceful degradation* saat `supabase.url`/`supabase.key` masih placeholder serta pengiriman header autentikasi `apikey`, `Authorization: Bearer`, `Content-Type`, dan `x-upsert: false` via HTTP POST.
 4. `signedUrlDownloadAndDeleteShouldParseJsonAndHandleHttpErrors` — memverifikasi `createSignedUrl` (`{"expiresIn":300}`), pengunduhan byte gambar via `downloadBytesFromUrl`, penghapusan objek `DELETE` (200 & 404 idempoten), serta penanganan error HTTP 500 secara ramah.
+
+### 2.7 `ConfigLoaderTest` (3 Test Case — 3 Lulus — Distribusi Installer Lintas OS)
+Menguji resolusi konfigurasi otomatis tanpa setup `.env` manual (`SRS.TCRM.01-001`, `NFR.TCRM.01-001`, `NFR.TCRM.01-002`) pada struktur paket native `jpackage`:
+1. `bundledAppDirectoryConfigShouldResolveAcrossWindowsMacAndLinuxJpackageLayouts` — memverifikasi penemuan otomatis `config.properties` pada tata letak instalasi Windows (`<InstallDir>\app\`), macOS (`TeknotamaCRM.app/Contents/app/`), dan Linux (`/opt/teknotama-crm/lib/app/`).
+2. `userProfileOverrideShouldTakePrecedenceAndPlaceholderShouldSkipToValidBundledConfig` — memverifikasi berkas placeholder dilewati otomatis ke konfigurasi bundel yang valid, serta prioritas *override* profil pengguna `~/.tcrm/config.properties`.
+3. `missingAllCandidatesShouldFallbackCleanlyToDefaultPath` — memverifikasi fallback aman ke jalur standar saat seluruh lokasi kandidat kosong.
 
 ---
 
@@ -171,7 +178,10 @@ Silakan lingkari atau centang skor **1 (Sangat Tidak Setuju)** hingga **5 (Sanga
 
 | Item Verifikasi | Target | Hasil Pengecekan Lokal (`29 Des 2026`) |
 | :--- | :--- | :--- |
-| Artefak Fat JAR | `target/teknotama-crm.jar` | Terbentuk (`2.722.732` byte, v2.1.0) via `.\mvnw.cmd -q package` |
+| Artefak Fat JAR | `target/teknotama-crm.jar` | Terbentuk (`2.724.646` byte, v2.1.0) via `.\mvnw.cmd -q package` |
+| Native Installer Windows (`jpackage`) | `TeknotamaCRM-Setup-2.1.0-Windows-x64.exe` | Terbentuk (`29.095.424` byte / `27,75 MB`, termasuk minimal JRE & shortcut otomatis, lulus uji *zero-env boot*) |
+| Pipeline Multi-OS & Portal Unduhan | `.github/workflows/build-installers.yml` & `docs/portal/index.html` | Terkonfigurasi untuk Windows (`.exe`), macOS (`.dmg`), Linux (`.deb`), serta bundel universal (`2.476.864` byte) |
+| Hardening Database Installer Mitra | Role PostgreSQL `tcrm_app_client` + RLS 4 Tabel | Terverifikasi aktif di Supabase Pooler `6543` (`23` prospek terbaca, `DROP TABLE` ditolak penuh) |
 | Manifest `Main-Class` | `com.teknotama.crm.App` | Terverifikasi di `META-INF/MANIFEST.MF` (`Build-Jdk-Spec: 23`, target release `17`) |
 | Layanan JDBC PostgreSQL | `org.postgresql.Driver` di `META-INF/services/java.sql.Driver` | Terverifikasi utuh bersama `ServicesResourceTransformer`, `gson:2.11.0`, dan `flatlaf:3.5.2` |
 | Resource Skema Cadangan | `/schema_postgres.sql` di dalam JAR | Tersalin dari `src/main/resources/schema_postgres.sql` (4 tabel 3NF) |

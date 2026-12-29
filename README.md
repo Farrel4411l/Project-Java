@@ -26,7 +26,17 @@ Aplikasi desktop lintas platform (**Windows**, **Linux/Ubuntu**, dan **macOS**) 
 
 ---
 
-## Penyiapan Kredensial (`config.properties`) — Wajib Sebelum Menjalankan Aplikasi
+## Dua Jalur Pemakaian: Installer Siap Pakai (End-User Mitra) vs. Kode Sumber (Developer)
+
+### A. Jalur Pengguna Akhir / Mitra PT Teknotama (Zero-Setup Native Installer Lintas OS)
+Pengguna akhir (**Pak Bram Bravo & Tim Marketing**) **tidak perlu** menginstal JDK manual, tidak perlu menjalankan terminal, dan **tidak perlu menyunting `.env` / `config.properties`**:
+1. Buka **Portal Distribusi Rilis Mitra** (`docs/portal/index.html` atau `Demo-TCRM/portal/index.html`), lalu unduh paket sesuai sistem operasi:
+   - **Windows 10/11 (x64):** `TeknotamaCRM-Setup-2.1.0-Windows-x64.exe` (27,75 MB — hasil bundel `jpackage` sudah termasuk *custom Java Runtime*, otomatis membuat pintasan Desktop & Start Menu).
+   - **macOS & Linux (Ubuntu/Debian):** Paket native `.dmg` / `.deb` (dibangun otomatis lewat workflow `.github/workflows/build-installers.yml`) atau bundel siap klik `TeknotamaCRM-2.1.0-Universal-macOS-Linux-Win.zip` (`Jalankan-macOS.command` / `Jalankan-Linux.sh`).
+2. `ConfigLoader` otomatis menemukan konfigurasi terbundel di direktori instalasi aplikasi (`app/`) yang menggunakan **Least-Privilege PostgreSQL Role (`tcrm_app_client`)** ber-RLS 4 tabel (hanya izin baca/tulis data operasional, **0** hak `DROP`/`ALTER`/superuser), sehingga repositori Git publik tetap 100% bebas *secret*.
+3. Klik ikon **Teknotama B2B CRM** di Desktop lalu langsung login (`bram` atau `marketing_b`).
+
+### B. Jalur Pengembang / Audit Kode Sumber (`git clone` — Wajib Bebas Secret)
 Berkas `config.properties` **dikecualikan di `.gitignore`** agar kredensial Supabase & Gemini API Anda tidak pernah ikut ter-commit ke repositori publik.
 
 1. Salin `config.example.properties` menjadi `config.properties` di direktori proyek (atau di folder yang sama dengan `teknotama-crm.jar`):

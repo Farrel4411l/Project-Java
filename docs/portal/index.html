@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unduh Teknotama B2B CRM v2.1 — Portal Rilis Resmi Mitra</title>
+  <style>
+    :root {
+      --paper: #FAF9F6;
+      --surface: #FFFFFF;
+      --navy: #0B1120;
+      --navy-sub: #1E293B;
+      --ink: #0F172A;
+      --slate: #334155;
+      --muted: #64748B;
+      --hairline: #CBD5E1;
+      --hairline-soft: #E2E8F0;
+      --cobalt: #1D4ED8;
+      --cobalt-hover: #1E40AF;
+      --cobalt-tint: #EFF6FF;
+      --emerald: #047857;
+      --emerald-tint: #ECFDF5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--paper);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      background-color: var(--navy);
+      color: #F8FAFC;
+      border-bottom: 1px solid #1E293B;
+      padding: 0.85rem 1.5rem;
+    }
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: 0.01em;
+    }
+    .brand-mark {
+      width: 10px;
+      height: 22px;
+      background-color: #60A5FA;
+      display: inline-block;
+    }
+    .topbar-links a {
+      color: #CBD5E1;
+      text-decoration: none;
+      font-size: 0.86rem;
+      margin-left: 1.25rem;
+    }
+    .topbar-links a:hover { color: #FFFFFF; text-decoration: underline; }
+
+    .hero {
+      background-color: var(--navy);
+      color: #FFFFFF;
+      padding: 3.2rem 1.5rem 3.5rem;
+    }
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    .eyebrow {
+      color: #60A5FA;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+    .hero h1 {
+      font-size: 2.35rem;
+      line-height: 1.18;
+      font-weight: 700;
+      max-width: 780px;
+      margin-bottom: 1rem;
+    }
+    .hero p.lead {
+      color: #CBD5E1;
+      font-size: 1.05rem;
+      max-width: 740px;
+      margin-bottom: 1.8rem;
+    }
+
+    .primary-cta-box {
+      background-color: #111A2E;
+      border: 1px solid #263449;
+      padding: 1.35rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1.2rem;
+      max-width: 820px;
+    }
+    .detected-meta .os-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #93C5FD;
+      margin-bottom: 0.25rem;
+    }
+    .detected-meta h2 {
+      font-size: 1.18rem;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+    .detected-meta p {
+      font-size: 0.85rem;
+      color: #94A3B8;
+      margin-top: 0.2rem;
+    }
+
+    .btn-primary {
+      display: inline-block;
+      background-color: var(--cobalt);
+      color: #FFFFFF;
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 0.8rem 1.45rem;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-primary:hover { background-color: var(--cobalt-hover); }
+
+    .btn-secondary {
+      display: inline-block;
+      background-color: var(--surface);
+      color: var(--cobalt);
+      border: 1px solid var(--cobalt);
+      font-weight: 600;
+      font-size: 0.86rem;
+      padding: 0.55rem 1rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background-color: var(--cobalt-tint); }
+
+    main {
+      padding: 2.8rem 1.5rem 4rem;
+    }
+
+    .section-head {
+      border-bottom: 1px solid var(--hairline);
+      padding-bottom: 0.65rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .section-head h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .section-head span {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .os-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 3rem;
+    }
+    .os-card {
+      background-color: var(--surface);
+      border: 1px solid var(--hairline);
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .os-card.active-os {
+      border: 2px solid var(--cobalt);
+    }
+    .os-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cobalt);
+      margin-bottom: 0.35rem;
+    }
+    .os-card h4 {
+      font-size: 1.12rem;
+      margin-bottom: 0.45rem;
+    }
+    .os-card p.desc {
+      font-size: 0.88rem;
+      color: var(--slate);
+      margin-bottom: 1rem;
+    }
+    .spec-list {
+      list-style: none;
+      font-size: 0.83rem;
+      color: var(--muted);
+      border-top: 1px solid var(--hairline-soft);
+      padding-top: 0.75rem;
+      margin-bottom: 1.15rem;
+    }
+    .spec-list li { margin-bottom: 0.3rem; }
+    .spec-list code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.78rem;
+      color: var(--ink);
+      background: #F1F5F9;
+      padding: 0.1rem 0.3rem;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 3rem;
+    }
+    .step-item {
+      border-top: 3px solid var(--ink);
+      padding-top: 0.9rem;
+    }
+    .step-item.highlight { border-top-color: var(--cobalt); }
+    .step-num {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--cobalt);
+      margin-bottom: 0.25rem;
+    }
+    .step-item h4 {
+      font-size: 1.02rem;
+      margin-bottom: 0.4rem;
+    }
+    .step-item p {
+      font-size: 0.88rem;
+      color: var(--slate);
+    }
+
+    .security-panel {
+      background-color: var(--surface);
+      border: 1px solid var(--hairline);
+      border-left: 4px solid var(--cobalt);
+      padding: 1.4rem 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+    .security-panel h4 {
+      font-size: 1.02rem;
+      margin-bottom: 0.55rem;
+      color: var(--ink);
+    }
+    .security-cols {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      font-size: 0.86rem;
+      color: var(--slate);
+    }
+
+    .checksum-table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: var(--surface);
+      border: 1px solid var(--hairline);
+      font-size: 0.84rem;
+    }
+    .checksum-table th, .checksum-table td {
+      text-align: left;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--hairline-soft);
+    }
+    .checksum-table th {
+      background-color: #F8FAFC;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .checksum-table code {
+      font-family: Consolas, monospace;
+      font-size: 0.78rem;
+      word-break: break-all;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.65);
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+    .modal-box {
+      background: var(--surface);
+      max-width: 520px;
+      width: 100%;
+      border: 1px solid var(--hairline);
+      padding: 1.5rem;
+    }
+    .modal-box h4 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+    .modal-box p { font-size: 0.88rem; color: var(--slate); margin-bottom: 0.9rem; }
+
+    footer {
+      border-top: 1px solid var(--hairline);
+      padding: 1.5rem;
+      font-size: 0.83rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span>TEKNOTAMA B2B CRM &middot; PORTAL DISTRIBUSI MITRA</span>
+      </div>
+      <nav class="topbar-links">
+        <a href="#paket-os">Semua Sistem Operasi</a>
+        <a href="#cara-pakai">3 Langkah Pakai</a>
+        <a href="#keamanan">Arsitektur Keamanan</a>
+        <a href="https://github.com/Farrel4411l/Project-Java" target="_blank" rel="noopener">Repositori Kode (GitHub)</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <div class="eyebrow">Rilis Produksi v2.1.0 &middot; PT Teknotama Prakarsa Mulia</div>
+      <h1>Aplikasi Siap Instal &amp; Langsung Pakai di Windows, macOS, dan Linux</h1>
+      <p class="lead">
+        Dirancang khusus untuk Tim Marketing PT Teknotama Prakarsa Mulia. Unduh installer sesuai perangkat Anda,
+        jalankan panduan instalasi, dan langsung masuk tanpa perlu menginstal Java manual ataupun menyunting berkas <code>.env</code>.
+      </p>
+
+      <div class="primary-cta-box">
+        <div class="detected-meta">
+          <span class="os-badge" id="detected-badge">Rekomendasi Sistem Operasi Anda</span>
+          <h2 id="detected-title">TeknotamaCRM Setup v2.1.0 untuk Windows (64-bit)</h2>
+          <p id="detected-sub">Installer mandiri (.exe &middot; 27,75 MB) — sudah termasuk Java Runtime &amp; koneksi cloud mitra.</p>
+        </div>
+        <div>
+          <a id="primary-download-btn" class="btn-primary" href="../installers/TeknotamaCRM-Setup-2.1.0-Windows-x64.exe" onclick="return handleDownload(event, 'win')">
+            Unduh Installer Windows (.exe)
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <div id="paket-os" class="section-head">
+      <h3>1. Pilih Paket Instalasi Lintas Sistem Operasi</h3>
+      <span>Build v2.1.0 &middot; Kompatibel Windows 10/11, macOS 12+, Ubuntu/Debian Linux</span>
+    </div>
+
+    <div class="os-grid">
+      <!-- Windows Native Setup -->
+      <div class="os-card" id="card-win">
+        <div>
+          <div class="os-tag">Windows 10 / 11 (x64)</div>
+          <h4>Native Windows Installer (<code>.exe</code>)</h4>
+          <p class="desc">
+            Paket instalasi lengkap hasil bundel <code>jpackage</code> dengan <em>custom Java Runtime</em>.
+            Otomatis membuat pintasan Desktop &amp; Start Menu tanpa perlu hak Administrator.
+          </p>
+          <ul class="spec-list">
+            <li>Berkas: <code>TeknotamaCRM-Setup-2.1.0-Windows-x64.exe</code></li>
+            <li>Ukuran: <strong>27,75 MB</strong> (Mandiri / Zero-JDK)</li>
+            <li>Konfigurasi: Terbundel otomatis (<em>Least-Privilege</em>)</li>
+          </ul>
+        </div>
+        <div>
+          <a class="btn-secondary" href="../installers/TeknotamaCRM-Setup-2.1.0-Windows-x64.exe" onclick="return handleDownload(event, 'win')">
+            Unduh Windows Setup (.exe)
+          </a>
+        </div>
+      </div>
+
+      <!-- macOS Package -->
+      <div class="os-card" id="card-mac">
+        <div>
+          <div class="os-tag">macOS (Apple Silicon &amp; Intel)</div>
+          <h4>Paket Aplikasi macOS (<code>.dmg</code> / <code>.command</code>)</h4>
+          <p class="desc">
+            Tersedia sebagai disk image native <code>.dmg</code> (hasil workflow CI <code>macos-latest</code>)
+            maupun bundel cepat klik-ganda <code>Jalankan-macOS.command</code> siap pakai.
+          </p>
+          <ul class="spec-list">
+            <li>Native CI: <code>TeknotamaCRM-2.1.0.dmg</code> (<code>jpackage</code>)</li>
+            <li>Bundel Cepat: <code>TeknotamaCRM-2.1.0-Universal.zip</code> (<strong>2,36 MB</strong>)</li>
+            <li>Konfigurasi: Terbundel otomatis (<em>Zero .env Setup</em>)</li>
+          </ul>
+        </div>
+        <div>
+          <a class="btn-secondary" href="../installers/TeknotamaCRM-2.1.0-Universal-macOS-Linux-Win.zip" onclick="return handleDownload(event, 'universal')">
+            Unduh Paket macOS (.dmg / .zip)
+          </a>
+        </div>
+      </div>
+
+      <!-- Linux Package -->
+      <div class="os-card" id="card-linux">
+        <div>
+          <div class="os-tag">Linux (Ubuntu / Debian x64)</div>
+          <h4>Paket Debian &amp; Peluncur Linux (<code>.deb</code> / <code>.sh</code>)</h4>
+          <p class="desc">
+            Mendukung instalasi paket native <code>.deb</code> (integrasi menu aplikasi desktop Linux via <code>jpackage</code>)
+            maupun bundel universal lintas distro dengan skrip <code>Jalankan-Linux.sh</code>.
+          </p>
+          <ul class="spec-list">
+            <li>Native CI: <code>teknotama-crm_2.1.0_amd64.deb</code></li>
+            <li>Bundel Cepat: <code>TeknotamaCRM-2.1.0-Universal.zip</code> (<strong>2,36 MB</strong>)</li>
+            <li>Konfigurasi: Terbundel otomatis (<em>Zero .env Setup</em>)</li>
+          </ul>
+        </div>
+        <div>
+          <a class="btn-secondary" href="../installers/TeknotamaCRM-2.1.0-Universal-macOS-Linux-Win.zip" onclick="return handleDownload(event, 'universal')">
+            Unduh Paket Linux (.deb / .zip)
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div id="cara-pakai" class="section-head">
+      <h3>2. Panduan 3 Langkah Langsung Pakai (Tanpa Setup Teknis)</h3>
+      <span>Dirancang untuk Pengguna Akhir (Pak Bram Bravo &amp; Tim Marketing)</span>
+    </div>
+
+    <div class="steps-grid">
+      <div class="step-item highlight">
+        <div class="step-num">LANGKAH 01</div>
+        <h4>Unduh &amp; Klik &ldquo;Instal Sekarang&rdquo;</h4>
+        <p>
+          Jalankan berkas installer sesuai perangkat Anda. Pada Windows, wizard akan memasang aplikasi ke profil pengguna
+          dan menambahkan ikon <strong>Teknotama B2B CRM</strong> di Desktop secara otomatis.
+        </p>
+      </div>
+      <div class="step-item">
+        <div class="step-num">LANGKAH 02</div>
+        <h4>Otomatis Terhubung ke Cloud Mitra</h4>
+        <p>
+          <code>ConfigLoader</code> lintas OS membaca konfigurasi klien terbundel secara otomatis dari direktori instalasi
+          (<code>app/</code>) — pengguna tidak perlu membuat atau menyalin berkas <code>.env</code> / <code>config.properties</code>.
+        </p>
+      </div>
+      <div class="step-item">
+        <div class="step-num">LANGKAH 03</div>
+        <h4>Login Akun Tim Marketing</h4>
+        <p>
+          Masuk menggunakan akun resmi Tim Marketing (mis. <code>bram</code> atau <code>marketing_b</code>) untuk langsung
+          memantau pipeline prospek, mengunggah <strong>Foto Bukti</strong>, dan memakai asisten <strong>Follow-Up AI</strong>.
+        </p>
+      </div>
+    </div>
+
+    <div id="keamanan" class="security-panel">
+      <h4>Arsitektur Pemisahan Kode Publik vs. Paket Distribusi Mitra (Defense-in-Depth)</h4>
+      <div class="security-cols">
+        <div>
+          <strong>1. Zero Secret di GitHub Publik:</strong> Repositori kode sumber (<code>git clone</code>) hanya memuat
+          <code>config.example.properties</code> untuk audit akademik; seluruh kredensial aktif dikecualikan di <code>.gitignore</code>.
+        </div>
+        <div>
+          <strong>2. Least-Privilege Database Role:</strong> Paket installer mitra memakai role khusus <code>tcrm_app_client</code>
+          berkebijakan RLS 4 tabel (hanya izin baca/tulis data operasional, <strong>dilarang keras</strong> menjalankan <code>DROP</code>/<code>ALTER</code>/superuser).
+        </div>
+        <div>
+          <strong>3. Distribusi Rilis Terkontrol:</strong> Berkas biner installer diunduh dari folder rilis khusus Mitra &amp; Penguji,
+          terenkripsi penuh melalui koneksi <strong>TLS 1.3 / JDBC SSL</strong> dan <em>Private Bucket Signed URL</em> (300 detik).
+        </div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h3>3. Verifikasi Integritas Berkas (SHA-256 Checksum)</h3>
+      <span>Rilis v2.1.0 &middot; 29 Desember 2026</span>
+    </div>
+
+    <table class="checksum-table">
+      <thead>
+        <tr>
+          <th>Nama Berkas Paket</th>
+          <th>Target OS</th>
+          <th>Ukuran</th>
+          <th>SHA-256 Checksum</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>TeknotamaCRM-Setup-2.1.0-Windows-x64.exe</code></td>
+          <td>Windows 10/11 x64</td>
+          <td>27,75 MB</td>
+          <td><code>7e5e287bc9f5fcb3cb88c1c3fa414412df1907aed8dbb1b23781136a30fffa9a</code></td>
+        </tr>
+        <tr>
+          <td><code>TeknotamaCRM-2.1.0-Universal-macOS-Linux-Win.zip</code></td>
+          <td>macOS / Linux / Windows</td>
+          <td>2,36 MB</td>
+          <td><code>6e9bb0b2c16f94adcb4e4a977d72b68fa23e38fe9c73e152a9b832a0abc807f7</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+
+  <div class="modal-backdrop" id="portal-modal">
+    <div class="modal-box">
+      <h4>Folder Distribusi Rilis Mitra &amp; Dosen Penguji</h4>
+      <p>
+        Demi keamanan kredensial produksi PT Teknotama Prakarsa Mulia, berkas installer siap pakai disajikan melalui
+        folder rilis terproteksi (Google Drive / Portal Internal Mitra) dan tidak dipublikasikan terbuka pada repositori kode publik.
+      </p>
+      <p style="font-size:0.82rem;color:#64748B;">
+        <em>Catatan Pengembang:</em> Tempelkan tautan folder Google Drive Rilis Mitra Anda pada variabel
+        <code>PARTNER_DRIVE_RELEASE_URL</code> di berkas ini sebelum menghosting ke GitHub Pages, atau buka portal ini langsung dari folder
+        <code>Demo-TCRM/portal/index.html</code> untuk unduhan lokal langsung.
+      </p>
+      <button class="btn-primary" onclick="document.getElementById('portal-modal').style.display='none'">Tutup</button>
+    </div>
+  </div>
+
+  <footer>
+    Teknotama B2B CRM (TCRM v2.1.0) &middot; Dikembangkan oleh Muhammad Farrel Haidar (54240178 — S1 Teknik Informatika IBIKKG)
+    untuk PT Teknotama Prakarsa Mulia.
+  </footer>
+
+  <script>
+    // Jika di-host di GitHub Pages / web statis, isi URL folder Google Drive khusus Mitra & Dosen di bawah ini:
+    const PARTNER_DRIVE_RELEASE_URL = "";
+
+    const LOCAL_PATHS = {
+      win: "../installers/TeknotamaCRM-Setup-2.1.0-Windows-x64.exe",
+      universal: "../installers/TeknotamaCRM-2.1.0-Universal-macOS-Linux-Win.zip"
+    };
+
+    function detectClientOS() {
+      const ua = (navigator.userAgent || navigator.platform || "").toLowerCase();
+      if (ua.includes("mac")) return "mac";
+      if (ua.includes("linux") && !ua.includes("android")) return "linux";
+      return "win";
+    }
+
+    function applyDetectedOS() {
+      const os = detectClientOS();
+      const title = document.getElementById("detected-title");
+      const sub = document.getElementById("detected-sub");
+      const btn = document.getElementById("primary-download-btn");
+
+      if (os === "mac") {
+        document.getElementById("card-mac").classList.add("active-os");
+        title.textContent = "Paket Teknotama B2B CRM v2.1.0 untuk macOS";
+        sub.textContent = "Paket siap pakai untuk macOS (.dmg via CI / Universal .command 2,36 MB) — tanpa setup .env.";
+        btn.textContent = "Unduh Paket macOS";
+        btn.href = LOCAL_PATHS.universal;
+        btn.setAttribute("onclick", "return handleDownload(event, 'universal')");
+      } else if (os === "linux") {
+        document.getElementById("card-linux").classList.add("active-os");
+        title.textContent = "Paket Teknotama B2B CRM v2.1.0 untuk Linux (Ubuntu/Debian)";
+        sub.textContent = "Paket siap pakai untuk Linux (.deb via CI / Universal .sh 2,36 MB) — tanpa setup .env.";
+        btn.textContent = "Unduh Paket Linux";
+        btn.href = LOCAL_PATHS.universal;
+        btn.setAttribute("onclick", "return handleDownload(event, 'universal')");
+      } else {
+        document.getElementById("card-win").classList.add("active-os");
+      }
+    }
+
+    function handleDownload(evt, kind) {
+      const isLocalFile = window.location.protocol === "file:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+      if (isLocalFile) {
+        return true; // Langsung mengunduh berkas asli dari ../installers/
+      }
+      if (PARTNER_DRIVE_RELEASE_URL && PARTNER_DRIVE_RELEASE_URL.startsWith("http")) {
+        window.open(PARTNER_DRIVE_RELEASE_URL, "_blank", "noopener");
+        evt.preventDefault();
+        return false;
+      }
+      evt.preventDefault();
+      document.getElementById("portal-modal").style.display = "flex";
+      return false;
+    }
+
+    applyDetectedOS();
+  </script>
+</body>
+</html>

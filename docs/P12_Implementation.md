@@ -29,7 +29,7 @@ Pada Versi 2.1 seluruh kebutuhan fungsional monotonik `SRS.TCRM.01-001` s.d. `SR
 | Paket | Kelas / Antarmuka | Tanggung Jawab |
 | :--- | :--- | :--- |
 | `com.teknotama.crm` | `App` | Entry point, tema `FlatLightLaf` (fallback Nimbus), lokalisasi `JOptionPane`, deteksi `config.properties`, inisialisasi asinkron DB, dan alur `LoginDialog` -> `MainFrame`. |
-| `com.teknotama.crm.config` | `ConfigLoader`, `DatabaseManager` | Memuat kredensial DB, Gemini, dan Supabase Storage (`supabase.url`, `supabase.key`, `supabase.storage.bucket`) dari `config.properties`, koneksi JDBC SSL, dan auto-init `schema_postgres.sql` (4 tabel). |
+| `com.teknotama.crm.config` | `ConfigLoader`, `DatabaseManager` | Resolusi multi-lokasi `config.properties` lintas OS (direktori kerja, `~/.tcrm/`, bundel `jpackage` `app/` Windows/macOS/Linux), koneksi JDBC SSL (`prepareThreshold=0`), dan pemeriksaan cepat 4 tabel untuk role *Least-Privilege* `tcrm_app_client`. |
 | `com.teknotama.crm.model` | `User`, `Lead`, `FollowupLog`, `LeadAttachment`, `FollowupSuggestion`, `BlockerInsight`, `LeadStatus`, `ServiceCategory`, `DocBillingStatus` | 4 POJO tabel relasional 3NF, 2 DTO hasil AI (`FollowupSuggestion`, `BlockerInsight`), serta 3 enumerasi domain tetap. |
 | `com.teknotama.crm.dao` | `UserDao`, `LeadDao`, `FollowupLogDao`, `AttachmentDao`, `PostgresUserDao`, `PostgresLeadDao`, `PostgresFollowupLogDao`, `PostgresAttachmentDao` | Akses basis data 100% `PreparedStatement` + `try-with-resources`, JOIN `users`, pencarian `ILIKE`, manajemen log kronologis, serta CRUD metadata lampiran foto. |
 | `com.teknotama.crm.service` | `PasswordHasher`, `LeadValidator`, `ClosingEvaluator`, `CsvExporter`, `SupabaseStorageService`, `GeminiAiService` | Hashing `PBKDF2WithHmacSHA256`, validasi bisnis `BR-01..04`, evaluasi deterministik `BR-05`, ekspor CSV 17 kolom, REST client Supabase Object Storage (`BR-07`), dan integrasi Gemini REST API (`BR-06`). |
@@ -56,6 +56,16 @@ java -jar target/teknotama-crm.jar
 ```
 *(Catatan Windows: jika `java -version` masih mengarah ke Java 8 lama, gunakan `"C:\Program Files\Java\jdk-23\bin\java.exe" -jar target\teknotama-crm.jar`.)*  
 Saat koneksi perdana ke tabel `users` yang masih kosong, aplikasi otomatis membuat 2 akun standar: **`bram`** (Pengguna A — Pak Bram Bravo) dan **`marketing_b`** (Pengguna B — Tim Marketing B) dengan kata sandi awal `teknotama123`.
+
+### 3.4 Distribusi Native Installer Lintas OS (`jpackage`) & Keamanan *Least-Privilege*
+Agar pengguna akhir di PT Teknotama Prakarsa Mulia dapat menginstal dan memakai aplikasi layaknya perangkat lunak komersial tanpa perlu menginstal JDK atau menyunting berkas `.env` / `config.properties`, sistem menyediakan alur distribusi rilis terpisah dari repositori kode publik:
+1. **Paket Native Lintas Sistem Operasi (`jpackage` + GitHub Actions Matrix):**
+   - **Windows 10/11 (x64):** `TeknotamaCRM-Setup-2.1.0-Windows-x64.exe` (27,75 MB) membundel peluncur native `TeknotamaCRM.exe`, *custom minimal Java Runtime* (`jlink`), ikon resmi `tcrm.ico`, pembuat pintasan Desktop/Start Menu, dan *Uninstaller* per-pengguna.
+   - **macOS & Linux (Ubuntu/Debian):** Workflow `.github/workflows/build-installers.yml` membangun paket native `.dmg` (`macos-latest`) dan `.deb` (`ubuntu-latest`) via `jpackage`, dilengkapi bundel universal lintas OS (`Jalankan-macOS.command` & `Jalankan-Linux.sh`).
+2. **Keamanan Kredensial Terbundel (*Defense-in-Depth*):**
+   - Repositori kode sumber GitHub publik tetap **100% bebas kredensial** (`0` *secret* ter-commit).
+   - Paket installer yang didistribusikan melalui **Portal Unduhan Resmi Mitra** (`docs/portal/index.html` -> folder rilis terproteksi Mitra & Penguji) menggunakan **Least-Privilege PostgreSQL Role (`tcrm_app_client`)** dengan kebijakan *Row-Level Security* (RLS) eksplisit pada 4 tabel (`SELECT, INSERT, UPDATE, DELETE` saja, tanpa hak `DROP`, `ALTER`, atau superuser).
+   - `ConfigLoader` secara otomatis mendeteksi berkas konfigurasi pada direktori bundel instalasi (`app/` di Windows, `Contents/app/` di macOS, `lib/app/` di Linux) maupun *override* profil pengguna (`~/.tcrm/config.properties`).
 
 ---
 

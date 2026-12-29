@@ -87,3 +87,23 @@ CREATE INDEX IF NOT EXISTS idx_attachments_lead_id ON lead_attachments(lead_id, 
 --      WITH CHECK (bucket_id = 'lead-docs');
 --    - Catatan hardening produksi: buat role DB non-superuser berhak DML pada
 --      4 tabel public.* saja untuk DB_USER, dan pindahkan kredensial ke Backend API Fase 2.
+--
+-- 3. Hardening Distribusi Native Installer Mitra (Least-Privilege Database Role):
+--    Gunakan role khusus aplikasi di bawah ini pada paket installer end-user (.exe/.dmg/.deb)
+--    agar klien desktop TIDAK pernah memegang akun superuser 'postgres' (NFR.TCRM.01-001):
+--    DO $$
+--    BEGIN
+--        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'tcrm_app_client') THEN
+--            CREATE ROLE tcrm_app_client WITH LOGIN PASSWORD 'GANTI_DENGAN_SANDI_KUAT_PRODUKSI'
+--                NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+--        END IF;
+--    END $$;
+--    GRANT USAGE ON SCHEMA public TO tcrm_app_client;
+--    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.users, public.leads,
+--        public.followup_logs, public.lead_attachments TO tcrm_app_client;
+--    GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO tcrm_app_client;
+--    -- Kebijakan RLS eksplisit (tanpa BYPASSRLS) pada 4 tabel untuk role aplikasi:
+--    CREATE POLICY "tcrm_client_users_rw" ON public.users FOR ALL TO tcrm_app_client USING (true) WITH CHECK (true);
+--    CREATE POLICY "tcrm_client_leads_rw" ON public.leads FOR ALL TO tcrm_app_client USING (true) WITH CHECK (true);
+--    CREATE POLICY "tcrm_client_logs_rw" ON public.followup_logs FOR ALL TO tcrm_app_client USING (true) WITH CHECK (true);
+--    CREATE POLICY "tcrm_client_att_rw" ON public.lead_attachments FOR ALL TO tcrm_app_client USING (true) WITH CHECK (true);

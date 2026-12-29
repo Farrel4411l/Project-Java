@@ -3,12 +3,19 @@ package com.teknotama.crm.config;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.CodeSource;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.Set;
 
 /**
  * <h2>Pemuat Konfigurasi Eksternal ({@code config.properties})</h2>
@@ -26,7 +33,9 @@ import java.util.Properties;
  */
 public class ConfigLoader {
 
-    public static final Path DEFAULT_CONFIG_PATH = Paths.get("config.properties");
+    public static final String CONFIG_FILE_NAME = "config.properties";
+    public static final String USER_CONFIG_DIR_NAME = ".tcrm";
+    public static final Path DEFAULT_CONFIG_PATH = Paths.get(CONFIG_FILE_NAME);
     public static final String DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
     public static final String DEFAULT_SUPABASE_STORAGE_BUCKET = "lead-docs";
 
@@ -100,9 +109,113 @@ public class ConfigLoader {
         this.supabaseStorageBucket = bucket.isEmpty() ? DEFAULT_SUPABASE_STORAGE_BUCKET : bucket;
     }
 
-    /** Factory method standar untuk memuat {@code config.properties} dari direktori kerja saat ini. */
+    /**
+     * Factory method standar lintas platform yang mencari {@code config.properties} secara berurutan pada:
+     * <ol>
+     *     <li>Direktori kerja saat ini ({@code ./config.properties}) — mode pengembangan / CLI.</li>
+     *     <li>Direktori profil pengguna ({@code ~/.tcrm/config.properties}) — override per-user tanpa menyentuh folder instalasi sistem.</li>
+     *     <li>Direktori bundel aplikasi tempat {@code teknotama-crm.jar} dipasang (mendukung installer native {@code jpackage}
+     *         pada Windows {@code app\}, macOS {@code Contents/app/}, dan Linux {@code lib/app/}, serta klik-ganda JAR langsung).</li>
+     *     <li>Jalur relatif terhadap launcher native {@code -Djpackage.app-path} lintas sistem operasi.</li>
+     * </ol>
+     * Dengan rantai resolusi ini, pengguna akhir yang menginstal paket native ({@code .exe/.msi}, {@code .dmg}, {@code .deb})
+     * dapat langsung menjalankan aplikasi dari Desktop / Start Menu tanpa setup {@code .env} manual ({@code NFR.TCRM.01-002}).
+     */
     public static ConfigLoader loadDefault() {
-        return new ConfigLoader(DEFAULT_CONFIG_PATH);
+        return new ConfigLoader(resolveDefaultConfigPath());
+    }
+
+    /**
+     * Menentukan path {@code config.properties} aktif berdasarkan lingkungan runtime JVM &amp; {@code jpackage}.
+     */
+    public static Path resolveDefaultConfigPath() {
+        Path workingDirConfig = DEFAULT_CONFIG_PATH;
+        String userHome = System.getProperty("user.home", "");
+        Path codeSourceDir = detectCodeSourceDirectory();
+        String jpackageAppPath = System.getProperty("jpackage.app-path", "");
+        List<Path> candidates = buildCandidateConfigPaths(workingDirConfig, userHome, codeSourceDir, jpackageAppPath);
+        return selectExistingConfigPath(candidates, DEFAULT_CONFIG_PATH);
+    }
+
+    /**
+     * Menyusun daftar kandidat lokasi {@code config.properties} lintas OS (Windows, macOS, Linux) tanpa duplikasi urutan.
+     */
+    public static List<Path> buildCandidateConfigPaths(
+            Path workingDirConfig,
+            String userHome,
+            Path codeSourceDir,
+            String jpackageAppPath
+    ) {
+        Set<Path> ordered = new LinkedHashSet<>();
+        if (workingDirConfig != null) {
+            ordered.add(workingDirConfig);
+        }
+        if (userHome != null && !userHome.isBlank()) {
+            ordered.add(Paths.get(userHome.trim(), USER_CONFIG_DIR_NAME, CONFIG_FILE_NAME));
+        }
+        if (codeSourceDir != null) {
+            ordered.add(codeSourceDir.resolve(CONFIG_FILE_NAME));
+        }
+        if (jpackageAppPath != null && !jpackageAppPath.isBlank()) {
+            try {
+                Path launcher = Paths.get(jpackageAppPath.trim()).toAbsolutePath().normalize();
+                Path launcherDir = launcher.getParent();
+                if (launcherDir != null) {
+                    // Windows jpackage: <InstallDir>\TeknotamaCRM.exe -> <InstallDir>\app\config.properties
+                    ordered.add(launcherDir.resolve(CONFIG_FILE_NAME));
+                    ordered.add(launcherDir.resolve("app").resolve(CONFIG_FILE_NAME));
+                    Path parentDir = launcherDir.getParent();
+                    if (parentDir != null) {
+                        // macOS jpackage: TeknotamaCRM.app/Contents/MacOS/TeknotamaCRM -> Contents/app/config.properties
+                        ordered.add(parentDir.resolve("app").resolve(CONFIG_FILE_NAME));
+                        // Linux jpackage: /opt/teknotama-crm/bin/TeknotamaCRM -> /opt/teknotama-crm/lib/app/config.properties
+                        ordered.add(parentDir.resolve("lib").resolve("app").resolve(CONFIG_FILE_NAME));
+                    }
+                }
+            } catch (Exception ignored) {
+                // Abaikan bila properti jpackage.app-path berisi karakter path tidak valid pada OS target
+            }
+        }
+        return new ArrayList<>(ordered);
+    }
+
+    /**
+     * Memilih berkas {@code config.properties} pertama yang benar-benar ada di disk dan sudah berisi
+     * konfigurasi nyata (bukan sekadar template placeholder); jika belum ada yang valid, jatuh kembali ke
+     * berkas pertama yang ada atau {@code fallbackPath}.
+     */
+    public static Path selectExistingConfigPath(List<Path> candidates, Path fallbackPath) {
+        Path firstExisting = null;
+        if (candidates != null) {
+            for (Path candidate : candidates) {
+                if (candidate != null && Files.isRegularFile(candidate)) {
+                    if (firstExisting == null) {
+                        firstExisting = candidate;
+                    }
+                    if (new ConfigLoader(candidate).hasDatabaseConfig()) {
+                        return candidate;
+                    }
+                }
+            }
+        }
+        return firstExisting != null ? firstExisting : fallbackPath;
+    }
+
+    private static Path detectCodeSourceDirectory() {
+        try {
+            CodeSource codeSource = ConfigLoader.class.getProtectionDomain().getCodeSource();
+            if (codeSource == null) {
+                return null;
+            }
+            URL location = codeSource.getLocation();
+            if (location == null) {
+                return null;
+            }
+            Path codePath = Paths.get(location.toURI()).toAbsolutePath().normalize();
+            return Files.isDirectory(codePath) ? codePath : codePath.getParent();
+        } catch (URISyntaxException | SecurityException | IllegalArgumentException ex) {
+            return null;
+        }
     }
 
     public Path getConfigFile() {
