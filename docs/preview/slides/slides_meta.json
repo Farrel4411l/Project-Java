@@ -1,0 +1,57 @@
+[
+  {
+    "index": 1,
+    "image": "preview/slides/slide_01.png",
+    "notes": "[0:00 - 0:20 | 20 DETIK | ~40 KATA]\nSelamat siang Pak Ihsan. Saya Farrel, mempresentasikan Teknotama B2B CRM versi 2.1 — aplikasi desktop kolaboratif siap instal lintas OS yang dirancang dari masalah nyata PT Teknotama Prakarsa Mulia untuk menutup kebocoran prospek proyek IT mereka."
+  },
+  {
+    "index": 2,
+    "image": "preview/slides/slide_02.png",
+    "notes": "[0:20 - 0:50 | 30 DETIK | ~65 KATA]\nDari wawancara kami dengan Pak Bram, prospek masuk 35 hingga 45 per semester, namun yang gagal closing mencapai 20 hingga 30 prospek — hampir dua kali lipat dari yang deal.\nPenyebabnya tiga: catatan terkunci di Notes HP pribadi sehingga konteks hilang saat gantian follow-up, alasan gagal closing tidak pernah direkap, dan foto bukti lapangan tercecer di WhatsApp sehingga menghambat penagihan."
+  },
+  {
+    "index": 3,
+    "image": "preview/slides/slide_03.png",
+    "notes": "[0:50 - 1:30 | 20 DETIK BICARA + 20 DETIK SEMI-DEMO LIVE KLIK | ~60 KATA]\nSolusi kami bukan sekadar kode di repositori, melainkan aplikasi siap pakai lintas OS. Melalui Portal Distribusi Mitra, pengguna mengunduh native installer Windows, macOS, atau Linux yang sudah membundel Java Runtime dan role database Least-Privilege — tinggal instal dan login tanpa menyentuh file .env, sementara GitHub publik tetap nol secret.\n\n[OPSIONAL SEMI-DEMO LIVE KLIK 20 DETIK — Alt+Tab ke Jendela TCRM yang SUDAH TERBUKA]:\n\"Izin saya klik langsung aplikasi yang sedang terhubung ke Supabase Cloud: terlihat 23 prospek nyata dengan alarm merah jatuh tempo; saat satu baris diklik, kronologi lintas marketing muncul instan, lengkap dengan pratinjau Foto Bukti Signed URL.\" -> [Alt+Tab kembali ke Slide 04]."
+  },
+  {
+    "index": 4,
+    "image": "preview/slides/slide_04.png",
+    "notes": "[1:30 - 2:05 | 35 DETIK | ~68 KATA]\nDua inovasi teknis menopang sistem ini.\nPertama, di kiri, Two-Tier Object Storage: foto bukti maksimal 5 megabyte disimpan di private bucket ber-Signed URL 300 detik — nol kolom BYTEA di PostgreSQL — dengan proteksi Fail-Closed Anti-Orphan saat hapus data.\nKedua, di kanan, Human-in-the-Loop AI: Gemini merangkum konteks serah-terima dan mengelompokkan kendala, namun dilarang mengirim pesan otomatis, sementara persentase Closing Rate dihitung 100 persen deterministik oleh kode Java."
+  },
+  {
+    "index": 5,
+    "image": "preview/slides/slide_05.png",
+    "notes": "[2:05 - 2:32 | 27 DETIK | ~55 KATA]\nSecara rekayasa, 34 kelas Java kami terbagi dalam 4 lapisan bersih tanpa setLayout(null), memakai SwingWorker, hashing PBKDF2 65 ribu iterasi, dan transaksi ACID di atas 4 tabel 3NF.\nSeluruh 25 spesifikasi SRS terlacak dari wawancara dan diuji oleh 43 automated test JUnit 5 serta 11 uji Blackbox cloud yang lulus 100 persen."
+  },
+  {
+    "index": 6,
+    "image": "preview/slides/slide_06.png",
+    "notes": "[2:32 - 2:50 | 18 DETIK | ~42 KATA — TOTAL PRESENTASI 2 MENIT 50 DETIK]\nSebagai penutup, TCRM v2.1 mengubah catatan manual yang rawan bocor menjadi pipeline B2B kolaboratif yang sudah dibundel menjadi installer siap pakai bagi Tim Marketing PT Teknotama Prakarsa Mulia, lengkap dengan instrumen UAT dan SUS.\nTerima kasih Pak Ihsan, saya siap memasuki sesi tanya jawab."
+  },
+  {
+    "index": 7,
+    "image": "preview/slides/slide_07.png",
+    "notes": "[AMUNISI Q&A 1 MENIT — JIKA DITANYA: \"BAGAIMANA KEAMANAN INSTALLER TANPA .ENV?\"]\nKami memisahkan kanal developer dan kanal end-user sesuai best practice aplikasi B2B internal:\n1. Repo GitHub publik tetap 0 secret.\n2. Untuk mitra, jpackage membundel aplikasi + minimal JRE menjadi native installer lintas OS di Portal Mitra sehingga user langsung klik dan pakai.\n3. Kredensial di dalam installer bukan superuser postgres, melainkan role khusus tcrm_app_client ber-RLS yang hanya diizinkan baca-tulis data 4 tabel dan ditolak keras oleh PostgreSQL jika mencoba DROP atau ALTER tabel."
+  },
+  {
+    "index": 8,
+    "image": "preview/slides/slide_08.png",
+    "notes": ""
+  },
+  {
+    "index": 9,
+    "image": "preview/slides/slide_09.png",
+    "notes": ""
+  },
+  {
+    "index": 10,
+    "image": "preview/slides/slide_10.png",
+    "notes": ""
+  },
+  {
+    "index": 11,
+    "image": "preview/slides/slide_11.png",
+    "notes": ""
+  }
+]

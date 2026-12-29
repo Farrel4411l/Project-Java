@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teknotama B2B CRM (TCRM v2.1) — Portal Terpadu Dokumen, Pitch Deck &amp; Installer</title>
+  <!-- JSZip & docx-preview untuk merender dokumen Word (.docx) langsung di dalam browser tanpa wajib download -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.3/dist/docx-preview.min.js"></script>
+  <style>
+    :root {
+      --paper: #FAF9F6;
+      --surface: #FFFFFF;
+      --navy: #0B1120;
+      --navy-card: #111A2E;
+      --navy-border: #263449;
+      --ink: #0F172A;
+      --slate: #334155;
+      --muted: #64748B;
+      --hairline: #CBD5E1;
+      --hairline-soft: #E2E8F0;
+      --cobalt: #1D4ED8;
+      --cobalt-hover: #1E40AF;
+      --cobalt-bright: #60A5FA;
+      --cobalt-tint: #EFF6FF;
+      --emerald: #047857;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--paper);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Bar */
+    .topbar {
+      background-color: var(--navy);
+      color: #F8FAFC;
+      border-bottom: 1px solid #1E293B;
+      padding: 0.85rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      font-weight: 700;
+      font-size: 0.96rem;
+      letter-spacing: 0.01em;
+    }
+    .brand-mark {
+      width: 10px;
+      height: 22px;
+      background-color: var(--cobalt-bright);
+      display: inline-block;
+    }
+    .topbar-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.15rem;
+    }
+    .topbar-links a {
+      color: #CBD5E1;
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+    }
+    .topbar-links a:hover { color: #FFFFFF; text-decoration: underline; }
+
+    /* Hero */
+    .hero {
+      background-color: var(--navy);
+      color: #FFFFFF;
+      padding: 2.8rem 1.5rem 3.1rem;
+    }
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+    .eyebrow {
+      color: var(--cobalt-bright);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.65rem;
+    }
+    .hero h1 {
+      font-size: 2.25rem;
+      line-height: 1.18;
+      font-weight: 700;
+      max-width: 850px;
+      margin-bottom: 0.85rem;
+    }
+    .hero p.lead {
+      color: #CBD5E1;
+      font-size: 1.02rem;
+      max-width: 800px;
+      margin-bottom: 1.5rem;
+    }
+
+    .meta-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      border-top: 1px solid #1E293B;
+      border-bottom: 1px solid #1E293B;
+      padding: 1rem 0;
+      margin-bottom: 1.5rem;
+      font-size: 0.85rem;
+    }
+    .meta-strip .m-label {
+      color: var(--cobalt-bright);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .meta-strip .m-val {
+      color: #F1F5F9;
+      font-weight: 600;
+      margin-top: 0.15rem;
+    }
+    .meta-strip .m-sub {
+      color: #94A3B8;
+      font-size: 0.8rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      align-items: center;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background-color: var(--cobalt);
+      color: #FFFFFF;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 0.72rem 1.25rem;
+      text-decoration: none;
+      border: 1px solid var(--cobalt);
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .btn-primary:hover { background-color: var(--cobalt-hover); }
+
+    .btn-outline-light {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background-color: transparent;
+      color: #F8FAFC;
+      border: 1px solid #475569;
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 0.7rem 1.15rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-outline-light:hover { border-color: #93C5FD; color: #FFFFFF; background: rgba(255,255,255,0.05); }
+
+    .btn-preview {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      background-color: var(--cobalt);
+      color: #FFFFFF;
+      border: 1px solid var(--cobalt);
+      font-weight: 600;
+      font-size: 0.84rem;
+      padding: 0.52rem 0.95rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-preview:hover { background-color: var(--cobalt-hover); }
+
+    .btn-dl {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      background-color: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--hairline);
+      font-weight: 600;
+      font-size: 0.84rem;
+      padding: 0.52rem 0.9rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-dl:hover { border-color: var(--cobalt); color: var(--cobalt); background-color: var(--cobalt-tint); }
+
+    .btn-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      background: #F8FAFC;
+      color: var(--slate);
+      border: 1px solid var(--hairline);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.26rem 0.58rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-mini:hover { border-color: var(--cobalt); color: var(--cobalt); }
+
+    main {
+      padding: 2.6rem 1.5rem 4rem;
+    }
+
+    .section-head {
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 0.65rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .section-head h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .section-head p {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    /* Featured Pitch Deck Showcase */
+    .deck-feature {
+      background-color: var(--surface);
+      border: 1px solid var(--hairline);
+      border-left: 5px solid var(--cobalt);
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 1.6rem;
+      padding: 1.35rem;
+      margin-bottom: 1.75rem;
+      align-items: center;
+    }
+    @media (max-width: 820px) {
+      .deck-feature { grid-template-columns: 1fr; }
+    }
+    .deck-thumb-wrap {
+      position: relative;
+      border: 1px solid var(--navy-border);
+      background: var(--navy);
+      cursor: pointer;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+    }
+    .deck-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.2s ease;
+    }
+    .deck-thumb-wrap:hover img { transform: scale(1.02); }
+    .deck-thumb-badge {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(11, 17, 32, 0.88);
+      color: #FFFFFF;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.25rem 0.6rem;
+      border: 1px solid #334155;
+    }
+    .deck-info .tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cobalt);
+      margin-bottom: 0.3rem;
+    }
+    .deck-info h3 {
+      font-size: 1.25rem;
+      margin-bottom: 0.45rem;
+    }
+    .deck-info p {
+      font-size: 0.9rem;
+      color: var(--slate);
+      margin-bottom: 1rem;
+    }
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      align-items: center;
+    }
+
+    /* Documents Grid */
+    .docs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1.15rem;
+      margin-bottom: 3.2rem;
+    }
+    .doc-card {
+      background-color: var(--surface);
+      border: 1px solid var(--hairline);
+      padding: 1.25rem 1.3rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .doc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.45rem;
+    }
+    .doc-code {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cobalt);
+      background: var(--cobalt-tint);
+      padding: 0.18rem 0.5rem;
+    }
+    .doc-size {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: Consolas, monospace;
+    }
+    .doc-card h4 {
+      font-size: 1.04rem;
+      margin-bottom: 0.38rem;
+      color: var(--ink);
+    }
+    .doc-card p.desc {
+      font-size: 0.86rem;
+      color: var(--slate);
+      margin-bottom: 1rem;
+    }
+    .doc-filename {
+      font-family: Consolas, monospace;
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #F8FAFC;
+      border-top: 1px solid var(--hairline-soft);
+      border-bottom: 1px solid var(--hairline-soft);
+      padding: 0.35rem 0.5rem;
+      margin-bottom: 0.9rem;
+      word-break: break-all;
+    }
+    .extra-attachments {
+      margin-top: 0.65rem;
+      padding-top: 0.6rem;
+      border-top: 1px dashed var(--hairline);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      align-items: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    /* Installer Grid */
+    .installer-banner {
+      background-color: var(--navy);
+      color: #FFFFFF;
+      padding: 1.25rem 1.4rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .installer-banner .os-label {
+      color: var(--cobalt-bright);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .installer-banner h3 {
+      font-size: 1.12rem;
+      margin-top: 0.15rem;
+    }
+    .installer-banner p {
+      font-size: 0.84rem;
+      color: #94A3B8;
+      margin-top: 0.15rem;
+    }
+
+    .os-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1.15rem;
+      margin-bottom: 2rem;
+    }
+    .os-card {
+      background-color: var(--surface);
+      border: 1px solid var(--hairline);
+      padding: 1.3rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .os-card.active-os { border: 2px solid var(--cobalt); }
+    .os-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cobalt);
+      margin-bottom: 0.3rem;
+    }
+    .os-card h4 { font-size: 1.06rem; margin-bottom: 0.4rem; }
+    .os-card p.desc { font-size: 0.86rem; color: var(--slate); margin-bottom: 0.85rem; }
+    .spec-list {
+      list-style: none;
+      font-size: 0.82rem;
+      color: var(--muted);
+      border-top: 1px solid var(--hairline-soft);
+      padding-top: 0.7rem;
+      margin-bottom: 1rem;
+    }
+    .spec-list li { margin-bottom: 0.28rem; }
+    .spec-list code {
+      font-family: Consolas, monospace;
+      font-size: 0.77rem;
+      color: var(--ink);
+      background: #F1F5F9;
+      padding: 0.08rem 0.28rem;
+    }
+
+    .security-panel {
+      background-color: var(--surface);
+      border: 1px solid var(--hairline);
+      border-left: 4px solid var(--cobalt);
+      padding: 1.25rem 1.4rem;
+      margin-bottom: 2rem;
+    }
+    .security-panel h4 { font-size: 0.98rem; margin-bottom: 0.5rem; }
+    .security-cols {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      font-size: 0.84rem;
+      color: var(--slate);
+    }
+
+    /* Full-Screen Web Preview Reader Modal */
+    .preview-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(11, 17, 32, 0.86);
+      z-index: 100;
+      flex-direction: column;
+    }
+    .preview-overlay.open { display: flex; }
+
+    .preview-header {
+      background-color: var(--navy);
+      color: #FFFFFF;
+      padding: 0.65rem 1.15rem;
+      border-bottom: 1px solid #1E293B;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+    .preview-title-box {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .preview-title-box strong {
+      font-size: 0.96rem;
+      color: #FFFFFF;
+    }
+    .preview-mode-switch {
+      display: inline-flex;
+      border: 1px solid #334155;
+      background: #0F172A;
+    }
+    .preview-mode-switch button {
+      background: transparent;
+      color: #94A3B8;
+      border: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.32rem 0.7rem;
+      cursor: pointer;
+    }
+    .preview-mode-switch button.active {
+      background: var(--cobalt);
+      color: #FFFFFF;
+    }
+
+    .preview-controls-right {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .btn-close-modal {
+      background: #1E293B;
+      color: #F8FAFC;
+      border: 1px solid #475569;
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 0.44rem 0.85rem;
+      cursor: pointer;
+    }
+    .btn-close-modal:hover { background: #DC2626; border-color: #DC2626; }
+
+    /* Quick Document Switcher Bar inside Modal */
+    .preview-doc-tabs {
+      background-color: #111A2E;
+      border-bottom: 1px solid #1E293B;
+      padding: 0.42rem 1.15rem;
+      display: flex;
+      gap: 0.4rem;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .preview-doc-tabs button {
+      background: transparent;
+      color: #CBD5E1;
+      border: 1px solid #263449;
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 0.28rem 0.7rem;
+      cursor: pointer;
+    }
+    .preview-doc-tabs button:hover { border-color: #60A5FA; color: #FFFFFF; }
+    .preview-doc-tabs button.active {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+      color: #FFFFFF;
+    }
+
+    .preview-body {
+      flex: 1;
+      background-color: #334155;
+      overflow: auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* DOCX rendered sheets container */
+    #docx-render-host {
+      padding: 1.5rem 1rem 3rem;
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #docx-render-host .docx-wrapper {
+      background: transparent !important;
+      padding: 0 !important;
+    }
+    #docx-render-host section.docx {
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32) !important;
+      margin-bottom: 1.25rem !important;
+    }
+
+    .preview-status-msg {
+      color: #F8FAFC;
+      background: #1E293B;
+      border: 1px solid #475569;
+      padding: 1.25rem 1.5rem;
+      margin: 2rem auto;
+      max-width: 580px;
+      text-align: center;
+      font-size: 0.92rem;
+    }
+
+    /* Interactive Slide Player */
+    .slide-player-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #0B1120;
+      min-height: 0;
+    }
+    .slide-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem 1.5rem 0.5rem;
+      min-height: 0;
+      position: relative;
+    }
+    .slide-stage img {
+      max-width: 100%;
+      max-height: calc(100vh - 245px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.55);
+      border: 1px solid #1E293B;
+      background: #FAF9F6;
+    }
+    .slide-nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(15, 23, 42, 0.82);
+      color: #FFFFFF;
+      border: 1px solid #475569;
+      font-size: 1.15rem;
+      font-weight: 700;
+      padding: 0.75rem 0.95rem;
+      cursor: pointer;
+    }
+    .slide-nav-btn:hover { background: var(--cobalt); border-color: var(--cobalt); }
+    .slide-nav-btn.prev { left: 1rem; }
+    .slide-nav-btn.next { right: 1rem; }
+
+    .slide-notes-drawer {
+      background: #111A2E;
+      color: #E2E8F0;
+      border-top: 1px solid #1E293B;
+      padding: 0.65rem 1.5rem;
+      font-size: 0.84rem;
+      max-height: 115px;
+      overflow-y: auto;
+      display: none;
+    }
+    .slide-notes-drawer.visible { display: block; }
+
+    .slide-filmstrip {
+      background: #0F172A;
+      border-top: 1px solid #1E293B;
+      padding: 0.55rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+    .slide-thumbs {
+      display: flex;
+      gap: 0.35rem;
+      overflow-x: auto;
+      align-items: center;
+    }
+    .slide-pill {
+      background: #1E293B;
+      color: #CBD5E1;
+      border: 1px solid #334155;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.28rem 0.58rem;
+      cursor: pointer;
+    }
+    .slide-pill.appendix { border-style: dashed; color: #93C5FD; }
+    .slide-pill.active { background: var(--cobalt); border-color: var(--cobalt); color: #FFFFFF; }
+
+    /* SQL / Image Asset Viewer */
+    .asset-view-host {
+      padding: 1.5rem;
+      max-width: 1020px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .asset-view-host pre {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 1.25rem;
+      border: 1px solid #334155;
+      overflow-x: auto;
+      font-family: Consolas, monospace;
+      font-size: 0.83rem;
+      line-height: 1.5;
+    }
+    .asset-view-host img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      background: #FFFFFF;
+    }
+
+    /* Info Modal */
+    .info-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.68);
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 120;
+    }
+    .info-modal-box {
+      background: var(--surface);
+      max-width: 530px;
+      width: 100%;
+      border: 1px solid var(--hairline);
+      padding: 1.5rem;
+    }
+    .info-modal-box h4 { font-size: 1.08rem; margin-bottom: 0.5rem; }
+    .info-modal-box p { font-size: 0.88rem; color: var(--slate); margin-bottom: 0.85rem; }
+
+    footer {
+      border-top: 1px solid var(--hairline);
+      padding: 1.6rem 1.5rem;
+      font-size: 0.83rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span>TEKNOTAMA B2B CRM (TCRM v2.1) &middot; PORTAL DOKUMEN &amp; RILIS</span>
+      </div>
+      <nav class="topbar-links">
+        <a href="#pusat-dokumen">Dokumen P09–P13 &amp; Pitch Deck</a>
+        <a href="#installer-os">Installer Aplikasi Lintas OS</a>
+        <a href="#keamanan">Arsitektur Keamanan</a>
+        <a href="https://github.com/Farrel4411l/Project-Java" target="_blank" rel="noopener">Repositori GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <div class="eyebrow">Proyek Besar Pemrograman Java (Pertemuan 9 – 13) &middot; Satu Tautan Terpadu</div>
+      <h1>Pusat Preview &amp; Unduhan Seluruh Dokumen, Pitch Deck, dan Aplikasi TCRM v2.1</h1>
+      <p class="lead">
+        Seluruh artefak akademik resmi (<code>P09</code>, <code>P10 URS</code>, <code>P11 SRS</code>, <code>P11 SDD</code>,
+        <code>P12 Implementasi</code>, <code>P13 Testing &amp; UAT</code>) beserta <strong>Pitch Deck</strong> dapat langsung
+        <strong>dibaca (<em>preview</em>) di halaman web ini tanpa wajib mengunduh</strong>, maupun diunduh dalam format aslinya.
+      </p>
+
+      <div class="meta-strip">
+        <div>
+          <div class="m-label">Mahasiswa Pengembang</div>
+          <div class="m-val">Muhammad Farrel Haidar</div>
+          <div class="m-sub">NIM: 54240178 &middot; S1 Teknik Informatika IBIKKG</div>
+        </div>
+        <div>
+          <div class="m-label">Dosen Pengampu</div>
+          <div class="m-val">Ir. Muhammad Ihsan Fawzi, S.Kom., M.Kom.</div>
+          <div class="m-sub">Mata Kuliah Pemrograman Java</div>
+        </div>
+        <div>
+          <div class="m-label">Mitra Studi Kasus Nyata</div>
+          <div class="m-val">PT Teknotama Prakarsa Mulia</div>
+          <div class="m-sub">Pak Bram Bravo &amp; Tim Marketing B2B IT</div>
+        </div>
+        <div>
+          <div class="m-label">Status Verifikasi v2.1.0</div>
+          <div class="m-val">43/43 JUnit 5 &amp; 11/11 Blackbox Lulus</div>
+          <div class="m-sub">Two-Tier Supabase + 2 Fitur Gemini AI</div>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        <button class="btn-primary" onclick="openPreview('deck')">
+          &#128065; Preview Pitch Deck di Web
+        </button>
+        <button class="btn-outline-light" onclick="openPreview('p13')">
+          &#128065; Preview Laporan Testing (P13)
+        </button>
+        <button class="btn-outline-light" id="btn-zip-all" onclick="downloadAllDocumentsZip()">
+          &#11015; Unduh Semua Dokumen + Pitch Deck (.zip)
+        </button>
+        <a class="btn-outline-light" href="#installer-os">
+          &#128187; Installer Siap Pakai Lintas OS
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <!-- ================================================================== -->
+    <!-- BAGIAN 1: SELURUH DOKUMEN AKADEMIK (P09-P13) & PITCH DECK          -->
+    <!-- ================================================================== -->
+    <div id="pusat-dokumen" class="section-head">
+      <div>
+        <h2>1. Seluruh Dokumen Proyek (P09 – P13) &amp; Pitch Deck Presentasi</h2>
+        <p>Klik <strong>Preview di Web</strong> untuk membaca langsung di browser (tanpa download), atau klik <strong>Unduh</strong> untuk menyimpan file asli.</p>
+      </div>
+      <div>
+        <button class="btn-dl" onclick="downloadAllDocumentsZip()" id="btn-zip-sec">
+          &#11015; Unduh Paket Lengkap (.zip)
+        </button>
+      </div>
+    </div>
+
+    <!-- Pitch Deck Showcase -->
+    <div class="deck-feature">
+      <div class="deck-thumb-wrap" onclick="openPreview('deck')" title="Klik untuk Preview Slide Interaktif di Web">
+        <img src="./preview/slides/slide_01.png" alt="Cover Pitch Deck Teknotama B2B CRM v2.1" />
+        <span class="deck-thumb-badge">&#9654; Klik Preview 11 Slide</span>
+      </div>
+      <div class="deck-info">
+        <div class="tag">Materi Presentasi &amp; Sidang &middot; PowerPoint (.pptx)</div>
+        <h3>Pitch Deck — Teknotama B2B CRM (TCRM v2.1)</h3>
+        <p>
+          Terdiri atas <strong>6 Slide Inti Presentasi 3 Menit</strong> (Masalah Empiris Mitra, Produk Hidup &amp; Installer Zero-Setup,
+          Two-Tier Private Storage <code>BR-07</code>, Human-in-the-Loop AI <code>BR-06</code>, Verifikasi <code>43/43</code> JUnit 5, &amp; Dampak Operasional)
+          ditambah <strong>5 Slide Appendix Teknis</strong> untuk sesi Tanya Jawab. Dilengkapi catatan pembicara di setiap slide.
+        </p>
+        <div class="card-actions">
+          <button class="btn-preview" onclick="openPreview('deck')">&#128065; Preview Slide Interaktif di Web</button>
+          <a class="btn-dl" href="./deck/Final_Pitch_Deck_TCRM_v2.1.pptx" download>&#11015; Unduh .pptx Asli (900 KB)</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 Dokumen Resmi P09 - P13 -->
+    <div class="docs-grid">
+      <!-- P09 -->
+      <article class="doc-card">
+        <div>
+          <div class="doc-top">
+            <span class="doc-code">Pertemuan 9 &middot; Rancangan Awal</span>
+            <span class="doc-size">528,6 KB</span>
+          </div>
+          <h4>P09 — Rancangan Proyek 1 Halaman</h4>
+          <p class="desc">
+            Ringkasan eksekutif masalah mitra PT Teknotama Prakarsa Mulia, batasan ruang lingkup tegas (<em>out-of-scope</em>),
+            sketsa antarmuka asli <code>draw.io</code>, dan rancangan basis data.
+          </p>
+        </div>
+        <div>
+          <div class="doc-filename">docx/P09_Rancangan_1_Halaman.docx</div>
+          <div class="card-actions">
+            <button class="btn-preview" onclick="openPreview('p09')">&#128065; Preview di Web</button>
+            <a class="btn-dl" href="./docx/P09_Rancangan_1_Halaman.docx" download>&#11015; Unduh .docx</a>
+          </div>
+          <div class="extra-attachments">
+            <span>Lampiran P09:</span>
+            <button class="btn-mini" onclick="openPreview('sketsa')">&#128065; sketsa.jpg</button>
+            <button class="btn-mini" onclick="openPreview('sql')">&#128065; schema_postgres.sql</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- P10 URS -->
+      <article class="doc-card">
+        <div>
+          <div class="doc-top">
+            <span class="doc-code">Pertemuan 10 &middot; URS v2.1</span>
+            <span class="doc-size">47,0 KB</span>
+          </div>
+          <h4>P10 — User Requirements Specification (URS)</h4>
+          <p class="desc">
+            Dokumentasi bukti wawancara mitra 1 Desember 2026 (<code>INT.01-001</code> s.d. <code>010</code>), profil pengguna
+            kolaboratif Pak Bram &amp; Tim Marketing, <code>10</code> kode kebutuhan URS, serta <code>4</code> NFR.
+          </p>
+        </div>
+        <div>
+          <div class="doc-filename">docx/P10_URS_v2.1_Supabase_Storage_AI.docx</div>
+          <div class="card-actions">
+            <button class="btn-preview" onclick="openPreview('p10')">&#128065; Preview di Web</button>
+            <a class="btn-dl" href="./docx/P10_URS_v2.1_Supabase_Storage_AI.docx" download>&#11015; Unduh .docx</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- P11 SRS -->
+      <article class="doc-card">
+        <div>
+          <div class="doc-top">
+            <span class="doc-code">Pertemuan 11A &middot; SRS v2.1</span>
+            <span class="doc-size">3,40 MB</span>
+          </div>
+          <h4>P11 — Software Requirements Specification (SRS)</h4>
+          <p class="desc">
+            Kontrak fungsional <code>25</code> kode SRS berprioritas monotonik (<code>001–025</code>), <code>9</code> Use Case,
+            <code>7</code> Business Rules (<code>BR-01..07</code>), serta 5 diagram standar <code>draw.io</code> &amp; <code>Mermaid.js</code>.
+          </p>
+        </div>
+        <div>
+          <div class="doc-filename">docx/P11_SRS_v2.1_Supabase_Storage_AI.docx</div>
+          <div class="card-actions">
+            <button class="btn-preview" onclick="openPreview('p11_srs')">&#128065; Preview di Web</button>
+            <a class="btn-dl" href="./docx/P11_SRS_v2.1_Supabase_Storage_AI.docx" download>&#11015; Unduh .docx</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- P11 SDD -->
+      <article class="doc-card">
+        <div>
+          <div class="doc-top">
+            <span class="doc-code">Pertemuan 11B &middot; SDD v2.1</span>
+            <span class="doc-size">3,78 MB</span>
+          </div>
+          <h4>P11 — Software Design Document (SDD)</h4>
+          <p class="desc">
+            Arsitektur 4-Layer Clean Java, skema Two-Tier Storage (<code>0 BYTEA</code>, anti-orphan), ERD 4 Tabel 3NF,
+            Class Diagram, Sequence Diagram, alur navigasi, &amp; tangkapan UI nyata.
+          </p>
+        </div>
+        <div>
+          <div class="doc-filename">docx/P11_SDD_v2.1_Supabase_Storage_AI.docx</div>
+          <div class="card-actions">
+            <button class="btn-preview" onclick="openPreview('p11_sdd')">&#128065; Preview di Web</button>
+            <a class="btn-dl" href="./docx/P11_SDD_v2.1_Supabase_Storage_AI.docx" download>&#11015; Unduh .docx</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- P12 Implementation -->
+      <article class="doc-card">
+        <div>
+          <div class="doc-top">
+            <span class="doc-code">Pertemuan 12 &middot; Implementasi v2.1</span>
+            <span class="doc-size">44,5 KB</span>
+          </div>
+          <h4>P12 — Laporan Implementasi &amp; Panduan Pengguna</h4>
+          <p class="desc">
+            Rincian realisasi <code>34</code> kelas produksi Java 17+, resolusi konfigurasi lintas OS <code>jpackage</code>,
+            keamanan <em>Least-Privilege</em> <code>tcrm_app_client</code>, serta panduan operasional pengguna.
+          </p>
+        </div>
+        <div>
+          <div class="doc-filename">docx/P12_Implementation.docx</div>
+          <div class="card-actions">
+            <button class="btn-preview" onclick="openPreview('p12')">&#128065; Preview di Web</button>
+            <a class="btn-dl" href="./docx/P12_Implementation.docx" download>&#11015; Unduh .docx</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- P13 Testing Report -->
+      <article class="doc-card">
+        <div>
+          <div class="doc-top">
+            <span class="doc-code">Pertemuan 13 &middot; Testing &amp; UAT v2.1</span>
+            <span class="doc-size">52,1 KB</span>
+          </div>
+          <h4>P13 — Laporan Pengujian, UAT &amp; Packaging Final</h4>
+          <p class="desc">
+            Bukti eksekusi <code>43/43</code> automated test JUnit 5 (9 suite Whitebox &amp; Greybox), <code>11/11</code> Blackbox Cloud lulus,
+            verifikasi installer lintas OS, serta lembar instrumen UAT &amp; SUS siap isi mitra.
+          </p>
+        </div>
+        <div>
+          <div class="doc-filename">docx/P13_Testing_Report.docx</div>
+          <div class="card-actions">
+            <button class="btn-preview" onclick="openPreview('p13')">&#128065; Preview di Web</button>
+            <a class="btn-dl" href="./docx/P13_Testing_Report.docx" download>&#11015; Unduh .docx</a>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- BAGIAN 2: PUSAT INSTALLER APLIKASI SIAP PAKAI LINTAS OS            -->
+    <!-- ================================================================== -->
+    <div id="installer-os" class="section-head">
+      <div>
+        <h2>2. Distribusi Installer Aplikasi Siap Pakai Lintas OS (Zero <code>.env</code> Setup)</h2>
+        <p>Untuk pengguna akhir (Mitra PT Teknotama &amp; Penguji): tinggal unduh, instal, klik ikon Desktop, dan langsung login tanpa setup teknis.</p>
+      </div>
+    </div>
+
+    <div class="installer-banner">
+      <div>
+        <div class="os-label" id="detected-badge">Terdeteksi Sistem Operasi Perangkat Anda</div>
+        <h3 id="detected-title">TeknotamaCRM Setup v2.1.0 untuk Windows 10/11 (64-bit)</h3>
+        <p id="detected-sub">Installer mandiri (.exe &middot; 27,75 MB) — sudah termasuk Java Runtime &amp; konfigurasi role Least-Privilege mitra.</p>
+      </div>
+      <div>
+        <a id="primary-download-btn" class="btn-primary" href="../installers/TeknotamaCRM-Setup-2.1.0-Windows-x64.exe" onclick="return handleInstallerDownload(event, 'win')">
+          &#11015; Unduh Installer Windows (.exe)
+        </a>
+      </div>
+    </div>
+
+    <div class="os-grid">
+      <div class="os-card" id="card-win">
+        <div>
+          <div class="os-tag">Windows 10 / 11 (x64)</div>
+          <h4>Native Windows Setup (<code>.exe</code>)</h4>
+          <p class="desc">Membundel peluncur native <code>jpackage</code> + <em>custom Java Runtime</em> + pintasan Desktop &amp; Start Menu otomatis tanpa perlu instal JDK.</p>
+          <ul class="spec-list">
+            <li>Berkas: <code>TeknotamaCRM-Setup-2.1.0-Windows-x64.exe</code></li>
+            <li>Ukuran: <strong>27,75 MB</strong> &middot; SHA-256: <code>7e5e287bc9f5...</code></li>
+            <li>Akun Demo: <code>bram</code> / <code>marketing_b</code> (sandi: <code>teknotama123</code>)</li>
+          </ul>
+        </div>
+        <div>
+          <a class="btn-dl" href="../installers/TeknotamaCRM-Setup-2.1.0-Windows-x64.exe" onclick="return handleInstallerDownload(event, 'win')">&#11015; Unduh Windows Setup (.exe)</a>
+        </div>
+      </div>
+
+      <div class="os-card" id="card-mac">
+        <div>
+          <div class="os-tag">macOS (Apple Silicon &amp; Intel)</div>
+          <h4>Paket Aplikasi macOS (<code>.dmg</code> / <code>.command</code>)</h4>
+          <p class="desc">Tersedia melalui pipeline native <code>jpackage</code> (<code>macos-latest</code>) maupun bundel klik-ganda <code>Jalankan-macOS.command</code> siap pakai.</p>
+          <ul class="spec-list">
+            <li>Native CI: <code>TeknotamaCRM-2.1.0.dmg</code></li>
+            <li>Bundel Cepat: <code>TeknotamaCRM-2.1.0-Universal.zip</code> (<strong>2,36 MB</strong>)</li>
+            <li>Konfigurasi: Terbundel otomatis (<em>Zero .env Setup</em>)</li>
+          </ul>
+        </div>
+        <div>
+          <a class="btn-dl" href="../installers/TeknotamaCRM-2.1.0-Universal-macOS-Linux-Win.zip" onclick="return handleInstallerDownload(event, 'universal')">&#11015; Unduh Paket macOS</a>
+        </div>
+      </div>
+
+      <div class="os-card" id="card-linux">
+        <div>
+          <div class="os-tag">Linux (Ubuntu / Debian x64)</div>
+          <h4>Paket Debian &amp; Peluncur Linux (<code>.deb</code> / <code>.sh</code>)</h4>
+          <p class="desc">Mendukung paket native <code>.deb</code> (menu aplikasi Linux via <code>jpackage</code>) serta bundel lintas distro dengan <code>Jalankan-Linux.sh</code>.</p>
+          <ul class="spec-list">
+            <li>Native CI: <code>teknotama-crm_2.1.0_amd64.deb</code></li>
+            <li>Bundel Cepat: <code>TeknotamaCRM-2.1.0-Universal.zip</code> (<strong>2,36 MB</strong>)</li>
+            <li>Konfigurasi: Terbundel otomatis (<em>Zero .env Setup</em>)</li>
+          </ul>
+        </div>
+        <div>
+          <a class="btn-dl" href="../installers/TeknotamaCRM-2.1.0-Universal-macOS-Linux-Win.zip" onclick="return handleInstallerDownload(event, 'universal')">&#11015; Unduh Paket Linux</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="keamanan" class="security-panel">
+      <h4>Arsitektur Keamanan: Pemisahan Kode Publik (0 Secret) vs. Paket Installer Mitra (Least-Privilege)</h4>
+      <div class="security-cols">
+        <div>
+          <strong>1. Zero Secret di GitHub Publik:</strong> Hasil <code>git clone</code> 100% bersih tanpa kredensial; hanya menyertakan <code>config.example.properties</code> dan 43 pengujian otomatis offline.
+        </div>
+        <div>
+          <strong>2. Role Database Least-Privilege:</strong> Paket installer mitra memakai role khusus <code>tcrm_app_client</code> berkebijakan RLS 4 tabel (hanya baca/tulis operasional, <strong>0 izin</strong> <code>DROP</code>/<code>ALTER</code>/superuser).
+        </div>
+        <div>
+          <strong>3. Kanal Biner Installer Terkontrol:</strong> Berkas installer siap pakai disajikan lewat folder rilis khusus Mitra &amp; Dosen Penguji, terenkripsi TLS 1.3 / JDBC SSL &amp; Signed URL 300 detik.
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================================================================== -->
+  <!-- MODAL FULL-SCREEN WEB PREVIEW (DOCX + PITCH DECK SLIDES + LAMPIRAN)  -->
+  <!-- ==================================================================== -->
+  <div class="preview-overlay" id="preview-overlay">
+    <div class="preview-header">
+      <div class="preview-title-box">
+        <strong id="pv-doc-title">Pratinjau Dokumen</strong>
+        <div class="preview-mode-switch" id="pv-engine-switch">
+          <button id="btn-engine-native" class="active" onclick="setPreviewEngine('native')">Mode Baca Cepat (Web)</button>
+          <button id="btn-engine-office" onclick="setPreviewEngine('office')">Mode Microsoft Office Online</button>
+        </div>
+      </div>
+      <div class="preview-controls-right">
+        <button class="btn-mini" id="btn-toggle-notes" style="display:none;background:#1E293B;color:#E2E8F0;border-color:#475569;" onclick="toggleSlideNotes()">
+          &#128221; Tampilkan Catatan Bicara
+        </button>
+        <a id="pv-download-btn" class="btn-preview" href="#" download>&#11015; Unduh File Asli</a>
+        <button class="btn-close-modal" onclick="closePreview()">&#10005; Tutup (Esc)</button>
+      </div>
+    </div>
+
+    <div class="preview-doc-tabs" id="pv-tabs">
+      <button data-key="deck" onclick="openPreview('deck')">Pitch Deck (11 Slide)</button>
+      <button data-key="p09" onclick="openPreview('p09')">P09 Rancangan</button>
+      <button data-key="p10" onclick="openPreview('p10')">P10 URS v2.1</button>
+      <button data-key="p11_srs" onclick="openPreview('p11_srs')">P11 SRS v2.1</button>
+      <button data-key="p11_sdd" onclick="openPreview('p11_sdd')">P11 SDD v2.1</button>
+      <button data-key="p12" onclick="openPreview('p12')">P12 Implementasi</button>
+      <button data-key="p13" onclick="openPreview('p13')">P13 Testing &amp; UAT</button>
+      <button data-key="sketsa" onclick="openPreview('sketsa')">Wireframe P09</button>
+      <button data-key="sql" onclick="openPreview('sql')">Skema SQL 3NF</button>
+    </div>
+
+    <div class="preview-body" id="pv-body">
+      <!-- Konten preview dirender dinamis di sini -->
+    </div>
+  </div>
+
+  <!-- Modal Info Unduhan Installer saat diakses dari Domain Publik tanpa URL Drive -->
+  <div class="info-modal-backdrop" id="installer-info-modal">
+    <div class="info-modal-box">
+      <h4>Akses Unduhan Paket Installer Siap Pakai (Mitra &amp; Penguji)</h4>
+      <p>
+        Demi menjaga keamanan kredensial cloud PT Teknotama Prakarsa Mulia pada repositori publik, berkas biner installer
+        siap pakai (<code>27,75 MB .exe</code> &amp; <code>Universal .zip</code>) disimpan pada folder rilis terkontrol khusus Mitra &amp; Dosen Penguji.
+      </p>
+      <p style="font-size:0.83rem;color:#475569;">
+        Pengembang juga dapat memicu pembuatan paket native lintas OS terbaru kapan saja melalui tab
+        <a href="https://github.com/Farrel4411l/Project-Java/actions" target="_blank" rel="noopener" style="color:#1D4ED8;font-weight:600;">GitHub Actions (Build Cross-OS Native Installers)</a>.
+      </p>
+      <button class="btn-primary" onclick="document.getElementById('installer-info-modal').style.display='none'">Mengerti</button>
+    </div>
+  </div>
+
+  <footer>
+    Teknotama B2B CRM (TCRM v2.1.0) &middot; Muhammad Farrel Haidar (NIM: 54240178 — S1 Teknik Informatika IBIKKG)
+    &middot; Studi Kasus PT Teknotama Prakarsa Mulia.
+  </footer>
+
+  <script>
+    // Jika ingin menautkan tombol Installer di web publik langsung ke Google Drive khusus Dosen & Mitra, isi URL-nya di sini:
+    const PARTNER_DRIVE_RELEASE_URL = "";
+
+    const CATALOG = {
+      deck: {
+        title: "Pitch Deck Presentasi — Teknotama B2B CRM v2.1 (11 Slide)",
+        type: "slides",
+        path: "./deck/Final_Pitch_Deck_TCRM_v2.1.pptx",
+        dlLabel: "Unduh .pptx (900 KB)"
+      },
+      p09: {
+        title: "P09 — Rancangan Proyek 1 Halaman",
+        type: "docx",
+        path: "./docx/P09_Rancangan_1_Halaman.docx",
+        dlLabel: "Unduh P09 (.docx)"
+      },
+      p10: {
+        title: "P10 — User Requirements Specification (URS v2.1)",
+        type: "docx",
+        path: "./docx/P10_URS_v2.1_Supabase_Storage_AI.docx",
+        dlLabel: "Unduh P10 URS (.docx)"
+      },
+      p11_srs: {
+        title: "P11A — Software Requirements Specification (SRS v2.1)",
+        type: "docx",
+        path: "./docx/P11_SRS_v2.1_Supabase_Storage_AI.docx",
+        dlLabel: "Unduh P11 SRS (.docx)"
+      },
+      p11_sdd: {
+        title: "P11B — Software Design Document (SDD v2.1)",
+        type: "docx",
+        path: "./docx/P11_SDD_v2.1_Supabase_Storage_AI.docx",
+        dlLabel: "Unduh P11 SDD (.docx)"
+      },
+      p12: {
+        title: "P12 — Laporan Implementasi & Panduan Pengguna (v2.1)",
+        type: "docx",
+        path: "./docx/P12_Implementation.docx",
+        dlLabel: "Unduh P12 (.docx)"
+      },
+      p13: {
+        title: "P13 — Laporan Pengujian, UAT & Packaging Final (v2.1)",
+        type: "docx",
+        path: "./docx/P13_Testing_Report.docx",
+        dlLabel: "Unduh P13 Testing (.docx)"
+      },
+      sketsa: {
+        title: "Lampiran P09 — Wireframe Antarmuka Utama (sketsa.jpg)",
+        type: "image",
+        path: "./preview/assets/sketsa.jpg",
+        dlLabel: "Unduh sketsa.jpg"
+      },
+      sql: {
+        title: "Lampiran Skema Basis Data 4 Tabel 3NF & Hardening RLS (schema_postgres.sql)",
+        type: "sql",
+        path: "./preview/assets/schema_postgres.sql",
+        dlLabel: "Unduh schema_postgres.sql"
+      }
+    };
+
+    const SLIDE_NOTES = [
+      { index: 1, tag: "01", note: "[0:00 - 0:20 | Cover] Selamat siang Pak Ihsan. Saya Farrel, mempresentasikan Teknotama B2B CRM versi 2.1 — aplikasi desktop kolaboratif siap instal lintas OS yang dirancang dari masalah nyata PT Teknotama Prakarsa Mulia untuk menutup kebocoran prospek proyek IT mereka." },
+      { index: 2, tag: "02", note: "[0:20 - 0:50 | Masalah] Dari wawancara dengan Pak Bram, prospek masuk 35–45 per semester, namun yang gagal closing mencapai 20–30 prospek (hampir 2x lipat dari yang deal) akibat catatan di Notes HP pribadi, alasan gagal tidak terekap, dan foto lapangan tercecer di WA." },
+      { index: 3, tag: "03", note: "[0:50 - 1:30 | Produk & Semi-Demo 20 dtk] Melalui Portal Distribusi Mitra, pengguna mengunduh native installer lintas OS (.exe/.dmg/.deb) ber-Least-Privilege tanpa edit .env, sementara GitHub publik tetap 0 secret. (+ Opsional klik aplikasi live 20 detik)." },
+      { index: 4, tag: "04", note: "[1:30 - 2:05 | 2 Inovasi] Kiri: Two-Tier Object Storage (BR-07, foto <= 5 MB di private bucket ber-Signed URL 300 dtk, 0 BYTEA, Fail-Closed Anti-Orphan). Kanan: Human-in-the-Loop Gemini AI (BR-06, draf siap salin, Closing Rate % 100% deterministik di Java)." },
+      { index: 5, tag: "05", note: "[2:05 - 2:32 | Kualitas & Keamanan] 34 kelas Java dalam 4-Layer bersih (0 setLayout(null), SwingWorker, PBKDF2 65.536 iterasi, ACID 4 tabel 3NF). Terlacak dari 10 URS -> 25 SRS monotonik -> 43/43 automated test JUnit 5 (9 suite) & 11/11 Blackbox lulus 100%." },
+      { index: 6, tag: "06", note: "[2:32 - 2:50 | Penutup] Mengubah pencatatan manual tercecer menjadi pipeline B2B kolaboratif siap instal bagi Tim Marketing Teknotama, lengkap dengan instrumen UAT & SUS. Siap sesi tanya jawab 1 menit." },
+      { index: 7, tag: "A1", appendix: true, note: "[Appendix Q&A A1 — Keamanan Installer] Pemisahan Kanal Kode Publik (0 secret) vs Kanal Portal Mitra (native installer jpackage dengan role khusus tcrm_app_client ber-RLS, tanpa izin DROP/ALTER/superuser)." },
+      { index: 8, tag: "A2", appendix: true, note: "[Appendix Q&A A2 — Arsitektur 4-Layer & 3NF] Pemisahan Layer 1 Swing UI, Layer 2 Service, Layer 3 PostgresDAO, Layer 4 ConfigLoader/DatabaseManager (prepareThreshold=0 ke PgBouncer port 6543)." },
+      { index: 9, tag: "A3", appendix: true, note: "[Appendix Q&A A3 — Matriks Posisi 2x2] Mengapa bukan Excel atau Salesforce: TCRM v2.1 menempati sweet spot tim B2B ringkas dengan disiplin out-of-scope BR-06 & BR-07." },
+      { index: 10, tag: "A4", appendix: true, note: "[Appendix Q&A A4 — Traceability] Rantai utuh 10 bukti wawancara INT -> 10 URS -> 25 SRS berprioritas monotonik (56% Tinggi, 28% Sedang, 16% Rendah) -> 34 kelas Java -> 43 test JUnit." },
+      { index: 11, tag: "A5", appendix: true, note: "[Appendix Q&A A5 — Anti-Orphan Storage] Detail penghapusan Fail-Closed: objek fisik di bucket lead-docs wajib terhapus terlebih dahulu sebelum baris metadata dihapus dari PostgreSQL." }
+    ];
+
+    let activeKey = "deck";
+    let activeEngine = "native"; // 'native' | 'office'
+    let currentSlideIdx = 0;
+    let showNotes = false;
+
+    function openPreview(key) {
+      if (!CATALOG[key]) return;
+      activeKey = key;
+      const item = CATALOG[key];
+      document.getElementById("preview-overlay").classList.add("open");
+      document.body.style.overflow = "hidden";
+
+      document.getElementById("pv-doc-title").textContent = item.title;
+      const dlBtn = document.getElementById("pv-download-btn");
+      dlBtn.href = item.path;
+      dlBtn.innerHTML = "&#11015; " + item.dlLabel;
+
+      // Highlight tab aktif
+      document.querySelectorAll("#pv-tabs button").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-key") === key);
+      });
+
+      // Tampilkan switch Office Online hanya untuk docx & slides saat diakses via HTTP/HTTPS publik
+      const engSwitch = document.getElementById("pv-engine-switch");
+      const canUseOfficeOnline = (item.type === "docx" || item.type === "slides");
+      engSwitch.style.display = canUseOfficeOnline ? "inline-flex" : "none";
+
+      const notesBtn = document.getElementById("btn-toggle-notes");
+      notesBtn.style.display = (item.type === "slides" && activeEngine === "native") ? "inline-flex" : "none";
+
+      renderActivePreview();
+    }
+
+    function closePreview() {
+      document.getElementById("preview-overlay").classList.remove("open");
+      document.body.style.overflow = "";
+      document.getElementById("pv-body").innerHTML = "";
+    }
+
+    function setPreviewEngine(engine) {
+      activeEngine = engine;
+      document.getElementById("btn-engine-native").classList.toggle("active", engine === "native");
+      document.getElementById("btn-engine-office").classList.toggle("active", engine === "office");
+      const item = CATALOG[activeKey];
+      document.getElementById("btn-toggle-notes").style.display =
+        (item && item.type === "slides" && activeEngine === "native") ? "inline-flex" : "none";
+      renderActivePreview();
+    }
+
+    async function renderActivePreview() {
+      const host = document.getElementById("pv-body");
+      const item = CATALOG[activeKey];
+      host.innerHTML = "";
+
+      // Mode Microsoft Office Online Embed (untuk domain publik HTTPS seperti GitHub Pages)
+      if (activeEngine === "office" && (item.type === "docx" || item.type === "slides")) {
+        const isPublicHttps = window.location.protocol === "https:" && !window.location.hostname.includes("localhost");
+        if (!isPublicHttps) {
+          host.innerHTML = `
+            <div class="preview-status-msg">
+              <strong>Mode Microsoft Office Online membutuhkan URL publik HTTPS (GitHub Pages).</strong><br/><br/>
+              Saat membuka portal secara lokal, gunakan <strong>Mode Baca Cepat (Web)</strong> untuk melihat slide dan dokumen langsung.
+              <br/><br/>
+              <button class="btn-preview" onclick="setPreviewEngine('native')">Kembali ke Mode Baca Cepat</button>
+            </div>`;
+          return;
+        }
+        const absUrl = new URL(item.path, window.location.href).href;
+        const officeSrc = "https://view.officeapps.live.com/op/embed.aspx?src=" + encodeURIComponent(absUrl);
+        const iframe = document.createElement("iframe");
+        iframe.src = officeSrc;
+        iframe.style.width = "100%";
+        iframe.style.height = "100%";
+        iframe.style.border = "none";
+        iframe.style.flex = "1";
+        host.appendChild(iframe);
+        return;
+      }
+
+      // 1. Interactive Slide Player untuk Pitch Deck
+      if (item.type === "slides") {
+        renderSlidePlayer(host);
+        return;
+      }
+
+      // 2. Image Viewer untuk sketsa.jpg
+      if (item.type === "image") {
+        host.innerHTML = `<div class="asset-view-host"><img src="${item.path}" alt="${item.title}" /></div>`;
+        return;
+      }
+
+      // 3. SQL Code Viewer untuk schema_postgres.sql
+      if (item.type === "sql") {
+        host.innerHTML = `<div class="preview-status-msg">Memuat skema SQL 3NF...</div>`;
+        try {
+          const resp = await fetch(item.path);
+          const sqlText = await resp.text();
+          const wrap = document.createElement("div");
+          wrap.className = "asset-view-host";
+          const pre = document.createElement("pre");
+          pre.textContent = sqlText;
+          wrap.appendChild(pre);
+          host.innerHTML = "";
+          host.appendChild(wrap);
+        } catch (err) {
+          host.innerHTML = `<div class="preview-status-msg">Buka melalui tautan web GitHub Pages untuk pratinjau teks SQL inline, atau klik tombol <strong>Unduh File Asli</strong> di kanan atas.</div>`;
+        }
+        return;
+      }
+
+      // 4. Direct Browser Word (.docx) Renderer menggunakan docx-preview
+      if (item.type === "docx") {
+        if (window.location.protocol === "file:") {
+          host.innerHTML = `
+            <div class="preview-status-msg">
+              <strong>Keamanan Browser Lokal (<code>file://</code>) membatasi pembacaan biner DOCX langsung dari disk.</strong><br/><br/>
+              Pada tautan web resmi <strong>GitHub Pages</strong> yang Anda bagikan ke Dosen, seluruh halaman dokumen Word ini
+              dirender <strong>langsung tampil penuh di dalam browser tanpa download</strong>.<br/><br/>
+              <a class="btn-preview" href="${item.path}" download>&#11015; Buka / Unduh ${item.dlLabel}</a>
+            </div>`;
+          return;
+        }
+
+        host.innerHTML = `<div class="preview-status-msg">Sedang merender halaman dokumen <strong>${item.title}</strong>...</div>`;
+        try {
+          const resp = await fetch(item.path);
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const buf = await resp.arrayBuffer();
+          host.innerHTML = `<div id="docx-render-host"></div>`;
+          const targetDiv = document.getElementById("docx-render-host");
+          await window.docx.renderAsync(buf, targetDiv, null, {
+            className: "docx",
+            inWrapper: true,
+            ignoreWidth: false,
+            ignoreHeight: false,
+            breakPages: true,
+            renderHeaders: true,
+            renderFooters: true,
+            renderFootnotes: true
+          });
+        } catch (err) {
+          host.innerHTML = `
+            <div class="preview-status-msg">
+              Gagal memuat pratinjau cepat (${err.message}). Anda dapat beralih ke <strong>Mode Microsoft Office Online</strong> atau mengunduh berkas asli.<br/><br/>
+              <button class="btn-preview" onclick="setPreviewEngine('office')">Buka di Microsoft Word Online</button>
+            </div>`;
+        }
+      }
+    }
+
+    function renderSlidePlayer(host) {
+      const total = SLIDE_NOTES.length;
+      if (currentSlideIdx < 0 || currentSlideIdx >= total) currentSlideIdx = 0;
+      const cur = SLIDE_NOTES[currentSlideIdx];
+      const imgNum = String(cur.index).padStart(2, "0");
+
+      const pillsHtml = SLIDE_NOTES.map((s, idx) => {
+        const cls = ["slide-pill"];
+        if (s.appendix) cls.push("appendix");
+        if (idx === currentSlideIdx) cls.push("active");
+        const label = s.appendix ? `App ${s.tag}` : `Slide ${s.tag}`;
+        return `<button class="${cls.join(" ")}" onclick="goToSlide(${idx})">${label}</button>`;
+      }).join("");
+
+      host.innerHTML = `
+        <div class="slide-player-wrap">
+          <div class="slide-stage">
+            <button class="slide-nav-btn prev" onclick="stepSlide(-1)" title="Slide Sebelumnya (Panah Kiri)">&#10094;</button>
+            <img src="./preview/slides/slide_${imgNum}.png" alt="Slide ${cur.index}" />
+            <button class="slide-nav-btn next" onclick="stepSlide(1)" title="Slide Berikutnya (Panah Kanan)">&#10095;</button>
+          </div>
+          <div class="slide-notes-drawer ${showNotes ? "visible" : ""}" id="slide-notes-box">
+            <strong style="color:#93C5FD;">Catatan Presentasi (Slide ${cur.index} / ${total}):</strong><br/>
+            ${cur.note}
+          </div>
+          <div class="slide-filmstrip">
+            <div class="slide-thumbs">${pillsHtml}</div>
+            <div style="color:#94A3B8;font-size:0.8rem;">
+              Slide <strong style="color:#FFFFFF;">${cur.index}</strong> dari ${total}
+              &nbsp;&middot;&nbsp; Gunakan tombol panah <code>&larr;</code> <code>&rarr;</code> keyboard
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function goToSlide(idx) {
+      currentSlideIdx = idx;
+      if (CATALOG[activeKey] && CATALOG[activeKey].type === "slides" && activeEngine === "native") {
+        renderSlidePlayer(document.getElementById("pv-body"));
+      }
+    }
+
+    function stepSlide(delta) {
+      const total = SLIDE_NOTES.length;
+      currentSlideIdx = (currentSlideIdx + delta + total) % total;
+      goToSlide(currentSlideIdx);
+    }
+
+    function toggleSlideNotes() {
+      showNotes = !showNotes;
+      const btn = document.getElementById("btn-toggle-notes");
+      btn.innerHTML = showNotes ? "&#128221; Sembunyikan Catatan" : "&#128221; Tampilkan Catatan Bicara";
+      const drawer = document.getElementById("slide-notes-box");
+      if (drawer) drawer.classList.toggle("visible", showNotes);
+    }
+
+    // Keyboard shortcuts di dalam Modal Preview
+    document.addEventListener("keydown", evt => {
+      const overlay = document.getElementById("preview-overlay");
+      if (!overlay.classList.contains("open")) return;
+      if (evt.key === "Escape") {
+        closePreview();
+      } else if (CATALOG[activeKey] && CATALOG[activeKey].type === "slides" && activeEngine === "native") {
+        if (evt.key === "ArrowRight" || evt.key === "PageDown") {
+          evt.preventDefault();
+          stepSlide(1);
+        } else if (evt.key === "ArrowLeft" || evt.key === "PageUp") {
+          evt.preventDefault();
+          stepSlide(-1);
+        }
+      }
+    });
+
+    // Unduh Seluruh Dokumen + Pitch Deck dalam 1 ZIP secara on-the-fly di browser (tanpa duplikasi file di server)
+    async function downloadAllDocumentsZip() {
+      if (window.location.protocol === "file:") {
+        alert("Fitur pengemasan ZIP otomatis bekerja langsung pada tautan web GitHub Pages. Untuk mode file lokal, silakan unduh berkas satuan.");
+        return;
+      }
+      const btn1 = document.getElementById("btn-zip-all");
+      const btn2 = document.getElementById("btn-zip-sec");
+      const orig1 = btn1.innerHTML;
+      const orig2 = btn2.innerHTML;
+      btn1.disabled = true;
+      btn2.disabled = true;
+      btn1.innerHTML = "&#9203; Mengemas 9 Berkas ke .zip...";
+      btn2.innerHTML = "&#9203; Mengemas .zip...";
+
+      try {
+        const zip = new JSZip();
+        const filesToPack = [
+          ["00_Pitch_Deck/Final_Pitch_Deck_TCRM_v2.1.pptx", "./deck/Final_Pitch_Deck_TCRM_v2.1.pptx"],
+          ["01_Dokumen_Word/P09_Rancangan_1_Halaman.docx", "./docx/P09_Rancangan_1_Halaman.docx"],
+          ["01_Dokumen_Word/P10_URS_v2.1_Supabase_Storage_AI.docx", "./docx/P10_URS_v2.1_Supabase_Storage_AI.docx"],
+          ["01_Dokumen_Word/P11_SRS_v2.1_Supabase_Storage_AI.docx", "./docx/P11_SRS_v2.1_Supabase_Storage_AI.docx"],
+          ["01_Dokumen_Word/P11_SDD_v2.1_Supabase_Storage_AI.docx", "./docx/P11_SDD_v2.1_Supabase_Storage_AI.docx"],
+          ["01_Dokumen_Word/P12_Implementation.docx", "./docx/P12_Implementation.docx"],
+          ["01_Dokumen_Word/P13_Testing_Report.docx", "./docx/P13_Testing_Report.docx"],
+          ["02_Lampiran_Teknis/sketsa.jpg", "./preview/assets/sketsa.jpg"],
+          ["02_Lampiran_Teknis/schema_postgres.sql", "./preview/assets/schema_postgres.sql"]
+        ];
+
+        for (const [zipName, url] of filesToPack) {
+          const r = await fetch(url);
+          if (!r.ok) throw new Error("Gagal mengambil " + url);
+          zip.file(zipName, await r.arrayBuffer());
+        }
+
+        const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "Paket_Lengkap_Dokumen_dan_PitchDeck_TCRM_v2.1_54240178.zip";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      } catch (err) {
+        alert("Gagal membuat paket ZIP: " + err.message);
+      } finally {
+        btn1.disabled = false;
+        btn2.disabled = false;
+        btn1.innerHTML = orig1;
+        btn2.innerHTML = orig2;
+      }
+    }
+
+    // Deteksi OS otomatis untuk seksi Installer
+    function initOsDetection() {
+      const ua = (navigator.userAgent || navigator.platform || "").toLowerCase();
+      let os = "win";
+      if (ua.includes("mac")) os = "mac";
+      else if (ua.includes("linux") && !ua.includes("android")) os = "linux";
+
+      const title = document.getElementById("detected-title");
+      const sub = document.getElementById("detected-sub");
+      const btn = document.getElementById("primary-download-btn");
+
+      if (os === "mac") {
+        document.getElementById("card-mac").classList.add("active-os");
+        title.textContent = "Paket Teknotama B2B CRM v2.1.0 untuk macOS";
+        sub.textContent = "Paket siap pakai untuk macOS (.dmg via CI / Universal .command 2,36 MB) — tanpa setup .env.";
+        btn.innerHTML = "&#11015; Unduh Paket macOS";
+        btn.href = "../installers/TeknotamaCRM-2.1.0-Universal-macOS-Linux-Win.zip";
+        btn.setAttribute("onclick", "return handleInstallerDownload(event, 'universal')");
+      } else if (os === "linux") {
+        document.getElementById("card-linux").classList.add("active-os");
+        title.textContent = "Paket Teknotama B2B CRM v2.1.0 untuk Linux (Ubuntu/Debian)";
+        sub.textContent = "Paket siap pakai untuk Linux (.deb via CI / Universal .sh 2,36 MB) — tanpa setup .env.";
+        btn.innerHTML = "&#11015; Unduh Paket Linux";
+        btn.href = "../installers/TeknotamaCRM-2.1.0-Universal-macOS-Linux-Win.zip";
+        btn.setAttribute("onclick", "return handleInstallerDownload(event, 'universal')");
+      } else {
+        document.getElementById("card-win").classList.add("active-os");
+      }
+    }
+
+    function handleInstallerDownload(evt, kind) {
+      const isLocal = window.location.protocol === "file:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+      if (isLocal) return true;
+      if (PARTNER_DRIVE_RELEASE_URL && PARTNER_DRIVE_RELEASE_URL.startsWith("http")) {
+        window.open(PARTNER_DRIVE_RELEASE_URL, "_blank", "noopener");
+        evt.preventDefault();
+        return false;
+      }
+      evt.preventDefault();
+      document.getElementById("installer-info-modal").style.display = "flex";
+      return false;
+    }
+
+    initOsDetection();
+  </script>
+</body>
+</html>
