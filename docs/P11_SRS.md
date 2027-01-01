@@ -151,7 +151,11 @@ Memenuhi `UR.TCRM.01-009` & `UR.TCRM.01-010` (`Benefit: 7, Penalty: 4, Cost: 4, 
 
 ---
 
-## Appendix B & C: Use Cases (`UC-01` s.d. `UC-09`) & TBD List
+## Appendix B & C: Model Analisis Visual (1 Aktor UML Use Case & LDM 3NF), Use Cases (`UC-01` s.d. `UC-09`) & TBD List
+- **Gambar B.1 — UML Use Case Diagram:** Merepresentasikan **1 Aktor Peran Fungsional `Tim Marketing` (`«Multi-User Role»`)** sesuai aturan UML 2.5 (peran setara untuk seluruh akun staf kolaboratif di tabel `users`) yang berinteraksi dengan 9 Use Case berprioritas monotonik.
+- **Gambar B.2 — UML State-Transition Diagram:** Siklus hidup 6 status prospek B2B (`Zona Status Aktif` vs `Zona Status Tertutup`).
+- **Gambar B.3 — Logical Data Model (`LDM` — 3NF Netral DBMS):** Memodelkan 4 entitas bisnis (`User`, `Lead`, `FollowupLog`, `LeadAttachment`) dengan tipe domain logis independen DBMS sebelum diturunkan ke `PDM` PostgreSQL pada dokumen `P11_SDD` Bab 6.
+- **Gambar B.4 — UML Activity Diagram (4 Swimlane):** Alur lintas komponen antara `Tim Marketing`, `Sistem TCRM`, `Object Storage`, dan `PostgreSQL`.
 | ID UC | Prioritas | Nama Use Case | Cakupan Kode SRS & URS |
 | :---: | :---: | :--- | :--- |
 | `UC-01` | Tinggi | Login & Sinkronisasi Daftar Prospek | `SRS.TCRM.01-001..004` (`UR.TCRM.01-001`) |

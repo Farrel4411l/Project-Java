@@ -68,7 +68,8 @@ SDD v2.1 menerjemahkan seluruh `SRS.TCRM.01-001` s.d. `SRS.TCRM.01-025` menjadi 
 
 ---
 
-## Section 6 — Data Design & Penanganan Two-Tier Storage
+## Section 6 — Data Design (`PDM` PostgreSQL 15+ 3NF & Penanganan Two-Tier Storage)
+- **Physical Data Model (`PDM` — Section 6.1):** Menerjemahkan `LDM` pada `P11_SRS` Bab B.3 menjadi **4 tabel relasional fisik PostgreSQL 15+ (`public.users`, `public.leads`, `public.followup_logs`, `public.lead_attachments`)** dalam bentuk normal ketiga (`3NF`) lengkap dengan tipe data fisik (`SERIAL`, `VARCHAR`, `TIMESTAMPTZ`, `BIGINT`), `CHECK constraint`, 5 indeks performa, kebijakan RLS, serta aksi integritas referensial (`ON DELETE CASCADE`, `RESTRICT`, dan `SET NULL`).
 - **Justifikasi Two-Tier Storage (Section 6.1.1):** Memisahkan biner foto (`Supabase Storage`) dari metadata relasional (`PostgreSQL`) mencegah pembengkakan tabel/backup, menjaga RAM `shared_buffers` DB tetap ringan untuk query CRM, dan mengamankan gambar lewat *Signed URL* berbatas waktu.
 - **Penanganan Orphan File (Section 6.1.2):** Penghapusan lampiran tunggal (`AttachmentDialog`) maupun penghapusan satu prospek (`MainFrame.deleteSelectedLead`) mengambil daftar `storage_path` dari `lead_attachments`, memanggil `SupabaseStorageService.deleteObject()` ke bucket terlebih dahulu, baru mengeksekusi `DELETE` di PostgreSQL.
 
